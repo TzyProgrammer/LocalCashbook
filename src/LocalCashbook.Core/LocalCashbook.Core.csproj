@@ -12,5 +12,6 @@
   <ItemGroup>
     <EmbeddedResource Include="Storage/Migrations/*.sql" LogicalName="Migrations.%(Filename)%(Extension)" />
     <InternalsVisibleTo Include="LocalCashbook.Core.Tests" />
+    <InternalsVisibleTo Include="LocalCashbook.App.Tests" />
   </ItemGroup>
 </Project>

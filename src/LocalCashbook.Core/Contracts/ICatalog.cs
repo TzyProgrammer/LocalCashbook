@@ -4,4 +4,6 @@ namespace LocalCashbook.Core.Contracts;
 public interface ICatalog
 {
     Task<IReadOnlyList<Wallet>> GetWalletsAsync();
+
+    Task<IReadOnlyList<Category>> GetCategoriesAsync(bool includeArchived);
 }

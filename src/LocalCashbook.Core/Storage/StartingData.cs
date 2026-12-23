@@ -6,6 +6,9 @@ namespace LocalCashbook.Core.Storage;
 /// <summary>What a new ledger contains: the owner's wallets and the built-in categories.</summary>
 internal static class StartingData
 {
+    public const string FeeCategory = "Biaya admin";
+    public const string FeeNote = "Biaya transfer";
+
     // The names are data that the owner reads and can rename, so they are in Indonesian.
     private static readonly string[] ExpenseCategories =
     [
@@ -18,7 +21,7 @@ internal static class StartingData
     // Filled in by the application itself: transfer fees, and the difference found when matching a balance.
     private static readonly (string Name, string Type)[] SystemCategories =
     [
-        ("Biaya admin", "expense"), ("Tidak tercatat", "expense"), ("Tidak tercatat", "income"),
+        (FeeCategory, "expense"), ("Tidak tercatat", "expense"), ("Tidak tercatat", "income"),
     ];
 
     public static void Insert(SqliteConnection connection, IReadOnlyList<NewWallet> wallets)

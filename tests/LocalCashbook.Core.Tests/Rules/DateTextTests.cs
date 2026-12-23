@@ -1,0 +1,66 @@
+using LocalCashbook.Core.Rules;
+
+namespace LocalCashbook.Core.Tests.Rules;
+
+public class DateTextTests
+{
+    private static readonly DateOnly March = new(2027, 3, 1);
+    private static readonly DateOnly Today = new(2027, 3, 18);
+
+    [Theory]
+    [InlineData("18", "2027-03-18")]
+    [InlineData(" 5 ", "2027-03-05")]
+    [InlineData("Kam 18", "2027-03-18")]
+    [InlineData("kamis, 18", "2027-03-18")]
+    [InlineData("28/2", "2027-02-28")]
+    [InlineData("28-02-2027", "2027-02-28")]
+    [InlineData("28 feb", "2027-02-28")]
+    [InlineData("28 Februari 2026", "2026-02-28")]
+    [InlineData("28 Feb 26", "2026-02-28")]
+    [InlineData("28/12", "2026-12-28")]
+    [InlineData("31 des", "2026-12-31")]
+    public void Reads_dates_the_way_people_type_them(string text, string expected) =>
+        Assert.Equal(DateOnly.Parse(expected, null), DateText.Parse(text, March, Today));
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("besok")]
+    [InlineData("0")]
+    [InlineData("32")]
+    [InlineData("30/2")]
+    [InlineData("29 feb 2027")]
+    [InlineData("5/13")]
+    [InlineData("5 ma")]
+    [InlineData("xyz 18")]
+    [InlineData("18 Maret 0000")]
+    [InlineData("1/2/3/4")]
+    public void Refuses_what_is_not_a_date(string text) => Assert.Null(DateText.Parse(text, March, Today));
+
+    [Fact]
+    public void A_day_on_its_own_belongs_to_the_month_on_the_screen()
+    {
+        var february = new DateOnly(2027, 2, 1);
+        Assert.Equal(new DateOnly(2027, 2, 18), DateText.Parse("18", february, Today));
+        Assert.Null(DateText.Parse("29", february, Today));
+    }
+
+    [Fact]
+    public void Writes_dates_in_Indonesian()
+    {
+        Assert.Equal("Kam 18", DateText.Day(Today));
+        Assert.Equal("18 Mar 27", DateText.Compact(Today));
+        Assert.Equal("Kamis, 18 Maret", DateText.DayAndMonth(Today));
+        Assert.Equal("Maret 2027", DateText.Month(Today));
+    }
+
+    [Fact]
+    public void Every_day_can_be_read_back_from_what_is_written()
+    {
+        for (var date = new DateOnly(2026, 1, 1); date <= Today; date = date.AddDays(1))
+        {
+            var month = new DateOnly(date.Year, date.Month, 1);
+            Assert.Equal(date, DateText.Parse(DateText.Day(date), month, Today));
+            Assert.Equal(date, DateText.Parse(DateText.Compact(date), March, Today));
+        }
+    }
+}

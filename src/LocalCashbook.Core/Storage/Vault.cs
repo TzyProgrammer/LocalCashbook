@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using LocalCashbook.Core.Contracts;
 using LocalCashbook.Core.Rules;
 using Microsoft.Data.Sqlite;
+using SQLitePCL;
 
 namespace LocalCashbook.Core.Storage;
 
@@ -170,6 +171,24 @@ public sealed class Vault : IVault, IDisposable
         lock (_sync)
         {
             return query(_connection ?? throw new VaultLockedException());
+        }
+    });
+
+    /// <summary>Makes a change completely or not at all.</summary>
+    /// <exception cref="VaultLockedException">The ledger is locked.</exception>
+    /// <exception cref="IOException">The change could not be written, for example because the disk is full.</exception>
+    internal Task<T> ChangeAsync<T>(Func<SqliteConnection, T> change) => QueryAsync(connection =>
+    {
+        try
+        {
+            using var transaction = connection.BeginTransaction();
+            var result = change(connection);
+            transaction.Commit();
+            return result;
+        }
+        catch (SqliteException e) when (e.SqliteErrorCode is raw.SQLITE_FULL or raw.SQLITE_IOERR or raw.SQLITE_READONLY)
+        {
+            throw new IOException("The change could not be written.", e);
         }
     });
 
@@ -342,7 +361,7 @@ public sealed class Vault : IVault, IDisposable
             ledger,
             kdf,
             WrappedKey.Wrap(dataKey, password, kdf),
-            WrappedKey.Wrap(dataKey, recoveryKey, kdf) with { CreatedOn = DateOnly.FromDateTime(_time.GetLocalNow().DateTime) });
+            WrappedKey.Wrap(dataKey, recoveryKey, kdf) with { CreatedOn = _time.Today() });
     }
 
     /// <summary>Clears what an interrupted key change left behind. A file that is still in use waits until next time.</summary>
