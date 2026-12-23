@@ -1,8 +1,6 @@
-<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="using:LocalCashbook.App.Controls">
 
   <Style Selector="Window">
-    <Setter Property="FontFamily" Value="{StaticResource BodyFont}" />
-    <Setter Property="FontSize" Value="14" />
     <Setter Property="Background" Value="{DynamicResource Page}" />
     <Setter Property="Foreground" Value="{DynamicResource Ink}" />
   </Style>
@@ -41,6 +39,15 @@
   <Style Selector="TextBlock.muted">
     <Setter Property="Foreground" Value="{DynamicResource MutedInk}" />
   </Style>
+  <Style Selector="TextBlock.message">
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="Foreground" Value="{DynamicResource MutedInk}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    <Setter Property="MaxLines" Value="2" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Margin" Value="0,0,16,0" />
+  </Style>
   <Style Selector="TextBlock.error">
     <Setter Property="Foreground" Value="{DynamicResource Red}" />
     <Setter Property="FontWeight" Value="Medium" />
@@ -48,6 +55,14 @@
   <Style Selector="TextBlock.amount">
     <Setter Property="FontFeatures" Value="tnum" />
     <Setter Property="TextAlignment" Value="Right" />
+  </Style>
+
+  <!-- Blue for money in, red for money out -->
+  <Style Selector="TextBlock.income, TextBox.income, c|DoubleUnderline.income">
+    <Setter Property="TextElement.Foreground" Value="{DynamicResource Blue}" />
+  </Style>
+  <Style Selector="TextBlock.expense, TextBox.expense, c|DoubleUnderline.expense">
+    <Setter Property="TextElement.Foreground" Value="{DynamicResource Red}" />
   </Style>
 
   <!-- Buttons -->
@@ -122,6 +137,36 @@
     <Setter Property="Foreground" Value="{DynamicResource MutedInk}" />
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderThickness" Value="0" />
+  </Style>
+
+  <Style Selector="Button.icon.page">
+    <Setter Property="Width" Value="44" />
+    <Setter Property="Height" Value="44" />
+    <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+  </Style>
+  <Style Selector="Button.icon:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource Edge}" />
+  </Style>
+
+  <!-- A button without an edge, for what can be done with the selected line -->
+  <Style Selector="Button.text">
+    <Setter Property="Padding" Value="14,0" />
+    <Setter Property="Foreground" Value="{DynamicResource Blue}" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+  </Style>
+  <Style Selector="Button.text:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.text:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Foreground" Value="{DynamicResource Blue}" />
+  </Style>
+  <Style Selector="Button.danger, Button.danger:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.danger:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="TextElement.Foreground" Value="{DynamicResource Red}" />
+  </Style>
+
+  <!-- A button that is switched on -->
+  <Style Selector="Button.active">
+    <Setter Property="Foreground" Value="{DynamicResource HighlightInk}" />
+    <Setter Property="Background" Value="{DynamicResource Highlight}" />
   </Style>
 
   <!-- Highlighter: the yellow field that is being filled in -->
@@ -211,6 +256,168 @@
     <Setter Property="CornerRadius" Value="6" />
   </Style>
 
+  <!-- What is shown in the ledger -->
+  <Style Selector="ComboBox.filter">
+    <Setter Property="Height" Value="44" />
+    <Setter Property="Padding" Value="12,0,0,0" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+    <Setter Property="Background" Value="{DynamicResource Page}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Edge}" />
+  </Style>
+  <Style Selector="ComboBox.filter:pointerover /template/ Border#Background, ComboBox.filter:pressed /template/ Border#Background">
+    <Setter Property="Background" Value="{DynamicResource Selection}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Edge}" />
+  </Style>
+  <Style Selector="TextBox.search">
+    <Setter Property="Height" Value="44" />
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="Padding" Value="8,0,12,0" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+    <Setter Property="CaretBrush" Value="{DynamicResource Ink}" />
+    <Setter Property="SelectionForegroundBrush" Value="{DynamicResource Ink}" />
+    <Setter Property="PlaceholderForeground" Value="{DynamicResource MutedInk}" />
+    <Setter Property="Background" Value="{DynamicResource Page}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Edge}" />
+    <Setter Property="BorderThickness" Value="1" />
+  </Style>
+  <Style Selector="TextBox.search /template/ TextBlock#PART_Placeholder">
+    <Setter Property="Opacity" Value="1" />
+  </Style>
+  <Style Selector="TextBox.search:pointerover /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{DynamicResource Page}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Edge}" />
+  </Style>
+  <Style Selector="TextBox.search:focus /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{DynamicResource Page}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Blue}" />
+    <Setter Property="BorderThickness" Value="2" />
+  </Style>
+
+  <!-- The yellow line of the ledger. Its fields only have a line below them, until they get the keyboard. -->
+  <Style Selector="Border.draft">
+    <Setter Property="Background" Value="{DynamicResource Highlight}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource HighlightEdge}" />
+    <Setter Property="BorderThickness" Value="0,0,0,1" />
+  </Style>
+  <Style Selector="TextBox.draft">
+    <Setter Property="Height" Value="32" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="Margin" Value="8,0" />
+    <Setter Property="Padding" Value="4,1.5,4,0" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="SelectionForegroundBrush" Value="{DynamicResource HighlightInk}" />
+    <Setter Property="CaretBrush" Value="{DynamicResource HighlightInk}" />
+    <Setter Property="PlaceholderForeground" Value="{DynamicResource HighlightMutedInk}" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="{DynamicResource HighlightRule}" />
+    <Setter Property="BorderThickness" Value="0,0,0,1.5" />
+    <Setter Property="CornerRadius" Value="0" />
+  </Style>
+  <Style Selector="TextBox.draft:not(.income):not(.expense)">
+    <Setter Property="Foreground" Value="{DynamicResource HighlightInk}" />
+  </Style>
+  <Style Selector="TextBox.draft.strong">
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="TextBox.draft.amount">
+    <Setter Property="FontFeatures" Value="tnum" />
+    <Setter Property="TextAlignment" Value="Right" />
+  </Style>
+  <Style Selector="TextBox.draft /template/ TextBlock#PART_Placeholder">
+    <Setter Property="Opacity" Value="1" />
+  </Style>
+  <Style Selector="TextBox.draft:pointerover /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="{DynamicResource HighlightRule}" />
+    <Setter Property="BorderThickness" Value="0,0,0,1.5" />
+  </Style>
+  <Style Selector="TextBox.draft:focus /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Blue}" />
+    <Setter Property="BorderThickness" Value="2" />
+  </Style>
+  <Style Selector="ComboBox.draft">
+    <Setter Property="Height" Value="32" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="Margin" Value="8,0" />
+    <Setter Property="Padding" Value="4,0,0,0" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Foreground" Value="{DynamicResource HighlightInk}" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="{DynamicResource HighlightRule}" />
+    <Setter Property="BorderThickness" Value="0,0,0,1.5" />
+    <Setter Property="CornerRadius" Value="0" />
+  </Style>
+  <Style Selector="ComboBox.draft:pointerover /template/ Border#Background, ComboBox.draft:pressed /template/ Border#Background">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="{DynamicResource HighlightRule}" />
+  </Style>
+  <Style Selector="ComboBox.draft:focus-visible /template/ Border#Background">
+    <Setter Property="BorderBrush" Value="{DynamicResource Blue}" />
+    <Setter Property="BorderThickness" Value="2" />
+  </Style>
+  <Style Selector="TextBlock.preview">
+    <Setter Property="Foreground" Value="{DynamicResource HighlightMutedInk}" />
+  </Style>
+
+  <!-- The list below every drop-down. Its own colours are in Colors.axaml. -->
+  <Style Selector="ComboBoxItem">
+    <Setter Property="MinHeight" Value="36" />
+    <Setter Property="Padding" Value="10,0" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="ComboBoxItem /template/ ContentPresenter">
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+  </Style>
+  <Style Selector="ComboBoxItem:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource Hover}" />
+    <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+  </Style>
+  <Style Selector="ComboBoxItem:selected /template/ ContentPresenter, ComboBoxItem:selected:pointerover /template/ ContentPresenter, ComboBoxItem:selected:focus /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource Selection}" />
+    <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+  </Style>
+
+  <!-- Suggested categories below the yellow line -->
+  <Style Selector="Border.suggestions">
+    <Setter Property="MinWidth" Value="220" />
+    <Setter Property="Padding" Value="4" />
+    <Setter Property="Background" Value="{DynamicResource Page}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Edge}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="BoxShadow" Value="0 10 24 0 #2E17203A" />
+  </Style>
+  <Style Selector="Border.suggestions ListBox">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Padding" Value="0" />
+  </Style>
+  <Style Selector="Border.suggestions ListBoxItem">
+    <Setter Property="Height" Value="36" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="Padding" Value="10,0" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Border.suggestions ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+  </Style>
+  <Style Selector="Border.suggestions ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource Hover}" />
+  </Style>
+  <Style Selector="Border.suggestions ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource Selection}" />
+  </Style>
+
   <!-- Ruled table lines -->
   <Style Selector="Border.header">
     <Setter Property="Height" Value="38" />
@@ -241,6 +448,64 @@
     <Setter Property="FontWeight" Value="Bold" />
     <Setter Property="VerticalAlignment" Value="Center" />
     <Setter Property="Margin" Value="10,0" />
+  </Style>
+
+  <!-- The ledger itself -->
+  <Style Selector="TextBlock.cell, Border.header.ledger TextBlock, Border.total.ledger TextBlock">
+    <Setter Property="Margin" Value="12,0" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+  </Style>
+  <Style Selector="Border.draft TextBlock.cell">
+    <Setter Property="Margin" Value="12,1.5,12,0" />
+  </Style>
+  <Style Selector="Border.header.ledger TextBlock.income">
+    <Setter Property="Foreground" Value="{DynamicResource Blue}" />
+  </Style>
+  <Style Selector="Border.header.ledger TextBlock.expense">
+    <Setter Property="Foreground" Value="{DynamicResource Red}" />
+  </Style>
+  <Style Selector="Border.total.ledger">
+    <Setter Property="Height" Value="52" />
+  </Style>
+  <Style Selector="Border.margin">
+    <Setter Property="Width" Value="3" />
+    <Setter Property="Margin" Value="93,0,0,0" />
+    <Setter Property="HorizontalAlignment" Value="Left" />
+    <Setter Property="IsHitTestVisible" Value="False" />
+    <Setter Property="BorderBrush" Value="{DynamicResource MarginRule}" />
+    <Setter Property="BorderThickness" Value="1,0" />
+  </Style>
+  <Style Selector="ListBox.ledger">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="CornerRadius" Value="0" />
+  </Style>
+  <Style Selector="ListBox.ledger ListBoxItem">
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="FocusAdorner">
+      <FocusAdornerTemplate>
+        <Border BorderBrush="{DynamicResource Blue}" BorderThickness="2" />
+      </FocusAdornerTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="ListBox.ledger ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource Page}" />
+    <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+    <Setter Property="CornerRadius" Value="0" />
+  </Style>
+  <Style Selector="ListBox.ledger ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource Hover}" />
+  </Style>
+  <Style Selector="ListBox.ledger ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource Selection}" />
+  </Style>
+  <Style Selector="Border.line.edited">
+    <Setter Property="Background" Value="{DynamicResource Highlight}" />
+  </Style>
+  <Style Selector="Border.line.edited TextBlock.muted">
+    <Setter Property="Foreground" Value="{DynamicResource HighlightMutedInk}" />
   </Style>
 
   <!-- The menu on the spine of the book -->

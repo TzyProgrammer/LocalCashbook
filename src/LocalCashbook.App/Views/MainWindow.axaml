@@ -11,6 +11,9 @@
         WindowStartupLocation="CenterScreen"
         Content="{Binding Screen}">
   <Window.KeyBindings>
+    <KeyBinding Gesture="Ctrl+N" Command="{Binding Shell.WriteEntryCommand}" />
+    <KeyBinding Gesture="Ctrl+T" Command="{Binding Shell.WriteTransferCommand}" />
+    <KeyBinding Gesture="Ctrl+F" Command="{Binding Shell.SearchCommand}" />
     <KeyBinding Gesture="Ctrl+L" Command="{Binding LockCommand}" />
   </Window.KeyBindings>
 </Window>

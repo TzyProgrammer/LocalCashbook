@@ -50,7 +50,6 @@ public class FirstRunTests
         app.Type(RunningApp.Password);
         app.Press(Key.Enter);
         await app.WaitForAsync(() => app.ViewModel.Screen is ShellViewModel && app.VisibleTexts.Contains("2.200.000"));
-        Assert.Contains("2.000.000", app.VisibleTexts);
     }
 
     [AvaloniaFact]

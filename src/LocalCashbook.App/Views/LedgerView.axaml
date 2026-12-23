@@ -5,38 +5,131 @@
              xmlns:vm="using:LocalCashbook.App.ViewModels"
              x:Class="LocalCashbook.App.Views.LedgerView"
              x:DataType="vm:LedgerViewModel">
-  <StackPanel Spacing="20">
-    <TextBlock Classes="title" Text="{x:Static app:ShellStrings.Ledger}" />
-    <TextBlock Classes="muted" Text="{x:Static app:ShellStrings.LedgerIntro}" />
-    <StackPanel Width="640" HorizontalAlignment="Left">
-      <Border Classes="header">
-        <Grid ColumnDefinitions="28*,38*,34*">
-          <TextBlock Text="{x:Static app:SetupStrings.WalletHeader}" />
-          <TextBlock Grid.Column="1" Text="{x:Static app:SetupStrings.KindHeader}" />
-          <TextBlock Grid.Column="2" Text="{x:Static app:SetupStrings.BalanceHeader}" HorizontalAlignment="Right" />
-        </Grid>
-      </Border>
-      <ItemsControl ItemsSource="{Binding Wallets}">
-        <ItemsControl.ItemTemplate>
-          <DataTemplate DataType="vm:LedgerViewModel+WalletLine">
-            <Border Classes="line">
-              <Grid ColumnDefinitions="28*,38*,34*">
-                <TextBlock Classes="text label" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
-                <TextBlock Grid.Column="1" Classes="text muted" Text="{Binding Kind}" />
-                <TextBlock Grid.Column="2" Classes="text amount" Text="{Binding BalanceText}" />
-              </Grid>
-            </Border>
-          </DataTemplate>
-        </ItemsControl.ItemTemplate>
-      </ItemsControl>
-      <Border Classes="total">
-        <Grid ColumnDefinitions="*,Auto">
-          <TextBlock Text="{x:Static app:CommonStrings.Total}" />
-          <c:DoubleUnderline Grid.Column="1">
-            <TextBlock Classes="amount" Text="{Binding Total}" />
-          </c:DoubleUnderline>
-        </Grid>
-      </Border>
-    </StackPanel>
-  </StackPanel>
+  <Grid RowDefinitions="44,60,38,48,*,52">
+
+    <!-- Which transactions are shown. In a small window, the search box gives up its space first. -->
+    <Grid ColumnSpacing="12">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="1000*" MinWidth="140" MaxWidth="290" />
+      </Grid.ColumnDefinitions>
+      <TextBlock Classes="title" Text="{x:Static app:ShellStrings.Ledger}" VerticalAlignment="Center" />
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2">
+        <Button Classes="icon page" Command="{Binding PreviousMonthCommand}" ToolTip.Tip="{x:Static app:LedgerStrings.PreviousMonth}" AutomationProperties.Name="{x:Static app:LedgerStrings.PreviousMonth}">
+          <c:Icon Data="{x:Static c:Icons.Previous}" />
+        </Button>
+        <TextBlock Classes="label" FontSize="16" MinWidth="124" TextAlignment="Center" Text="{Binding PeriodText}" VerticalAlignment="Center" />
+        <Button Classes="icon page" Command="{Binding NextMonthCommand}" ToolTip.Tip="{x:Static app:LedgerStrings.NextMonth}" AutomationProperties.Name="{x:Static app:LedgerStrings.NextMonth}">
+          <c:Icon Data="{x:Static c:Icons.Next}" />
+        </Button>
+      </StackPanel>
+      <ComboBox Grid.Column="3" Classes="filter" MinWidth="148" MaxWidth="180" ItemsSource="{Binding WalletFilters}" SelectedItem="{Binding WalletFilter}" DisplayMemberBinding="{Binding Text}" AutomationProperties.Name="{x:Static app:LedgerStrings.FilterWallet}" />
+      <ComboBox Grid.Column="4" Classes="filter" MinWidth="124" ItemsSource="{x:Static vm:TypeOption.Choices}" SelectedItem="{Binding TypeFilter}" DisplayMemberBinding="{Binding Text}" AutomationProperties.Name="{x:Static app:LedgerStrings.FilterType}" />
+      <TextBox Name="SearchBox" Grid.Column="5" Classes="search" MaxLength="80" Text="{Binding Search}" PlaceholderText="{x:Static app:LedgerStrings.SearchPlaceholder}" ToolTip.Tip="Ctrl + F" AutomationProperties.Name="{x:Static app:LedgerStrings.Search}">
+        <TextBox.InnerLeftContent>
+          <c:Icon Margin="12,0,0,0" Foreground="{DynamicResource MutedInk}" Data="{x:Static c:Icons.Search}" />
+        </TextBox.InnerLeftContent>
+        <TextBox.InnerRightContent>
+          <Button Classes="icon" Margin="0,0,4,0" Command="{Binding ClearSearchCommand}" IsVisible="{Binding IsSearching}" ToolTip.Tip="{x:Static app:LedgerStrings.ClearSearch}" AutomationProperties.Name="{x:Static app:LedgerStrings.ClearSearch}">
+            <c:Icon Width="16" Height="16" Data="{x:Static c:Icons.Remove}" />
+          </Button>
+        </TextBox.InnerRightContent>
+      </TextBox>
+    </Grid>
+
+    <!-- What just happened, and what can be done -->
+    <DockPanel Grid.Row="1">
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+        <Button Classes="primary" Content="{x:Static app:LedgerStrings.Save}" Command="{Binding SaveCommand}" IsVisible="{Binding CanSave}" />
+        <Button Classes="text" Content="{x:Static app:LedgerStrings.Undo}" Command="{Binding UndoCommand}" IsVisible="{Binding CanUndo}" ToolTip.Tip="Ctrl + Z" />
+        <Button Classes="text" Content="{x:Static app:LedgerStrings.Edit}" Command="{Binding EditCommand}" IsVisible="{Binding HasSelection}" />
+        <Button Classes="text danger" Content="{x:Static app:LedgerStrings.Delete}" Command="{Binding DeleteCommand}" IsVisible="{Binding HasSelection}" />
+        <Button Classes="text" Content="{x:Static app:LedgerStrings.Cancel}" Command="{Binding StartEntryCommand}" IsVisible="{Binding Draft.IsEditing}" />
+        <Button Classes.active="{Binding Draft.IsTransfer}" Content="{x:Static app:LedgerStrings.WriteTransfer}" Command="{Binding StartTransferCommand}" ToolTip.Tip="Ctrl + T" />
+      </StackPanel>
+      <TextBlock Classes="message" Classes.error="{Binding IsProblem}" Text="{Binding Message}" AutomationProperties.LiveSetting="Polite" />
+    </DockPanel>
+
+    <Border Grid.Row="2" Classes="header ledger">
+      <c:LedgerLine>
+        <TextBlock Text="{x:Static app:LedgerStrings.Date}" />
+        <TextBlock Grid.Column="1" Text="{x:Static app:LedgerStrings.Category}" />
+        <TextBlock Grid.Column="2" Text="{x:Static app:LedgerStrings.Note}" />
+        <TextBlock Grid.Column="3" Text="{x:Static app:LedgerStrings.Wallet}" />
+        <TextBlock Grid.Column="4" Classes="amount income" Text="{x:Static app:LedgerStrings.Income}" />
+        <TextBlock Grid.Column="5" Classes="amount expense" Text="{x:Static app:LedgerStrings.Expense}" />
+        <TextBlock Grid.Column="6" Classes="amount" Text="{x:Static app:LedgerStrings.Balance}" />
+      </c:LedgerLine>
+    </Border>
+
+    <!-- The yellow line. Enter goes from left to right, and saves at the end. -->
+    <Border Name="DraftLine" Grid.Row="3" Classes="draft">
+      <c:LedgerLine>
+        <TextBox Name="DateBox" Classes="draft" MaxLength="20" Text="{Binding Draft.DateInput}" AutomationProperties.Name="{x:Static app:LedgerStrings.Date}" />
+        <TextBox Name="CategoryBox" Grid.Column="1" Classes="draft strong" MaxLength="40" IsVisible="{Binding !Draft.IsTransfer}" Text="{Binding Draft.CategoryInput}" PlaceholderText="{x:Static app:LedgerStrings.Category}" AutomationProperties.Name="{x:Static app:LedgerStrings.Category}" />
+        <Popup Grid.Column="1" PlacementTarget="CategoryBox" Placement="BottomEdgeAlignedLeft" VerticalOffset="4" ShouldUseOverlayLayer="True" IsOpen="{Binding Draft.IsChoosing}">
+          <Border Classes="suggestions">
+            <ListBox Name="SuggestionList" ItemsSource="{Binding Draft.Suggestions}" SelectedIndex="{Binding Draft.SuggestionIndex, Mode=OneWay}" Focusable="False" AutomationProperties.Name="{x:Static app:LedgerStrings.Suggestions}" />
+          </Border>
+        </Popup>
+        <TextBox Name="NoteBox" Grid.Column="2" Classes="draft" MaxLength="200" IsVisible="{Binding !Draft.IsTransfer}" Text="{Binding Draft.Note}" PlaceholderText="{x:Static app:LedgerStrings.Note}" AutomationProperties.Name="{x:Static app:LedgerStrings.Note}" />
+        <ComboBox Name="WalletBox" Grid.Column="3" Classes="draft" IsVisible="{Binding !Draft.IsTransfer}" ItemsSource="{Binding Draft.Wallets}" SelectedItem="{Binding Draft.Wallet}" DisplayMemberBinding="{Binding Name}" AutomationProperties.Name="{x:Static app:LedgerStrings.Wallet}" />
+        <TextBox Name="IncomeBox" Grid.Column="4" Classes="draft strong amount income" MaxLength="24" IsVisible="{Binding !Draft.IsTransfer}" Text="{Binding Draft.IncomeInput}" PlaceholderText="0" AutomationProperties.Name="{x:Static app:LedgerStrings.IncomeAmount}" />
+        <TextBox Name="ExpenseBox" Grid.Column="5" Classes="draft strong amount expense" MaxLength="24" IsVisible="{Binding !Draft.IsTransfer}" Text="{Binding Draft.ExpenseInput}" PlaceholderText="0" AutomationProperties.Name="{x:Static app:LedgerStrings.ExpenseAmount}" />
+
+        <TextBlock Grid.Column="1" Classes="cell label" IsVisible="{Binding Draft.IsTransfer}" Text="{x:Static app:LedgerStrings.Transfer}" />
+        <TextBox Name="TransferAmountBox" Grid.Column="2" Classes="draft" MaxLength="24" IsVisible="{Binding Draft.IsTransfer}" Text="{Binding Draft.TransferInput}" PlaceholderText="{x:Static app:LedgerStrings.TransferAmountPlaceholder}" AutomationProperties.Name="{x:Static app:LedgerStrings.TransferAmount}" />
+        <ComboBox Name="RouteBox" Grid.Column="3" Grid.ColumnSpan="2" Classes="draft" IsVisible="{Binding Draft.IsTransfer}" ItemsSource="{Binding Draft.Routes}" SelectedItem="{Binding Draft.Route}" DisplayMemberBinding="{Binding Text}" AutomationProperties.Name="{x:Static app:LedgerStrings.RouteLabel}" />
+        <TextBox Name="FeeBox" Grid.Column="5" Classes="draft strong amount expense" MaxLength="24" IsVisible="{Binding Draft.IsTransfer}" Text="{Binding Draft.FeeInput}" PlaceholderText="{x:Static app:LedgerStrings.FeePlaceholder}" AutomationProperties.Name="{x:Static app:LedgerStrings.Fee}" />
+
+        <TextBlock Grid.Column="6" Classes="cell amount preview" Text="{Binding BalancePreview}" />
+      </c:LedgerLine>
+    </Border>
+
+    <c:RuledPaper Grid.Row="4" Line="{DynamicResource Rule}" />
+    <ListBox Name="RowsList" Grid.Row="4" Classes="ledger" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}" SelectionMode="Single,Toggle" AutomationProperties.Name="{x:Static app:LedgerStrings.Rows}">
+      <ListBox.Styles>
+        <Style Selector="ListBoxItem" x:DataType="vm:LedgerRowViewModel">
+          <Setter Property="AutomationProperties.Name" Value="{Binding Description}" />
+        </Style>
+      </ListBox.Styles>
+      <ListBox.ItemTemplate>
+        <DataTemplate DataType="vm:LedgerRowViewModel">
+          <Border Classes="line" Classes.edited="{Binding IsEdited}">
+            <c:LedgerLine>
+              <TextBlock Classes="cell label" Text="{Binding DateText}" />
+              <TextBlock Grid.Column="1" Classes="cell" FontWeight="Medium" Text="{Binding Category}" />
+              <TextBlock Grid.Column="2" Classes="cell" Text="{Binding Note}" />
+              <TextBlock Grid.Column="3" Grid.ColumnSpan="{Binding WalletSpan}" Classes="cell muted" Text="{Binding Wallet}" />
+              <TextBlock Grid.Column="4" Classes="cell label amount income" Text="{Binding Income}" />
+              <TextBlock Grid.Column="5" Classes="cell label amount expense" Text="{Binding Expense}" />
+              <TextBlock Grid.Column="6" Classes="cell amount" Text="{Binding Balance}" />
+            </c:LedgerLine>
+          </Border>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+
+    <Border Grid.Row="5" Classes="total ledger">
+      <c:LedgerLine>
+        <TextBlock Text="{x:Static app:CommonStrings.Total}" />
+        <TextBlock Grid.Column="1" Text="{Binding CountText}" />
+        <TextBlock Grid.Column="2" Grid.ColumnSpan="2" Classes="muted" FontWeight="Normal" Text="{Binding ScopeText}" />
+        <c:DoubleUnderline Grid.Column="4" Classes="income" HorizontalAlignment="Right">
+          <TextBlock Classes="amount income" Text="{Binding IncomeTotal}" />
+        </c:DoubleUnderline>
+        <c:DoubleUnderline Grid.Column="5" Classes="expense" HorizontalAlignment="Right">
+          <TextBlock Classes="amount expense" Text="{Binding ExpenseTotal}" />
+        </c:DoubleUnderline>
+        <TextBlock Grid.Column="6" Classes="amount" Text="{Binding BalanceTotal}" />
+      </c:LedgerLine>
+    </Border>
+
+    <!-- The red double line between the dates and the rest, from the headings down to the totals -->
+    <Border Grid.Row="2" Grid.RowSpan="4" Classes="margin" />
+  </Grid>
 </UserControl>

@@ -14,6 +14,8 @@
       <SolidColorBrush x:Key="Blue" Color="#2A3FB5" />
       <SolidColorBrush x:Key="Red" Color="#BE1E2D" />
       <SolidColorBrush x:Key="Selection" Color="#E6EBFF" />
+      <SolidColorBrush x:Key="Hover" Color="#F4F6FD" />
+      <SolidColorBrush x:Key="MarginRule" Color="#E7A9B0" />
       <SolidColorBrush x:Key="Primary" Color="#2A3FB5" />
       <SolidColorBrush x:Key="PrimaryHover" Color="#21338F" />
 
@@ -21,12 +23,17 @@
       <SolidColorBrush x:Key="HighlightInk" Color="#17203A" />
       <SolidColorBrush x:Key="HighlightMutedInk" Color="#5F5519" />
       <SolidColorBrush x:Key="HighlightRule" Color="#8C7A24" />
+      <SolidColorBrush x:Key="HighlightEdge" Color="#DCC75E" />
       <SolidColorBrush x:Key="SelectedText" Color="#592A3FB5" />
 
       <SolidColorBrush x:Key="Spine" Color="#1E2C7A" />
       <SolidColorBrush x:Key="SpineFold" Color="#17225F" />
       <SolidColorBrush x:Key="SpineStep" Color="#33439B" />
       <SolidColorBrush x:Key="SpineText" Color="#C6D0F7" />
+
+      <!-- The names that Avalonia uses for the list below a drop-down -->
+      <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#A9B7D3" />
     </ResourceDictionary>
 
     <ResourceDictionary x:Key="Dark">
@@ -38,6 +45,8 @@
       <SolidColorBrush x:Key="Blue" Color="#A3B4FF" />
       <SolidColorBrush x:Key="Red" Color="#FF9C98" />
       <SolidColorBrush x:Key="Selection" Color="#28325A" />
+      <SolidColorBrush x:Key="Hover" Color="#1D2440" />
+      <SolidColorBrush x:Key="MarginRule" Color="#7A4550" />
       <SolidColorBrush x:Key="Primary" Color="#3B51C9" />
       <SolidColorBrush x:Key="PrimaryHover" Color="#4A60DA" />
 
@@ -45,12 +54,16 @@
       <SolidColorBrush x:Key="HighlightInk" Color="#FFF2B8" />
       <SolidColorBrush x:Key="HighlightMutedInk" Color="#DCCB82" />
       <SolidColorBrush x:Key="HighlightRule" Color="#BCA94E" />
+      <SolidColorBrush x:Key="HighlightEdge" Color="#7D6C2A" />
       <SolidColorBrush x:Key="SelectedText" Color="#66A3B4FF" />
 
       <SolidColorBrush x:Key="Spine" Color="#0B0F1C" />
       <SolidColorBrush x:Key="SpineFold" Color="#141A2E" />
       <SolidColorBrush x:Key="SpineStep" Color="#28325A" />
       <SolidColorBrush x:Key="SpineText" Color="#A4AFCB" />
+
+      <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#171C2F" />
+      <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#4C587C" />
     </ResourceDictionary>
 
   </ResourceDictionary.ThemeDictionaries>

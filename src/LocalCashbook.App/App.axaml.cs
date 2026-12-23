@@ -9,7 +9,15 @@ namespace LocalCashbook.App;
 
 public sealed class App : Application
 {
-    public override void Initialize() => AvaloniaXamlLoader.Load(this);
+    public override void Initialize()
+    {
+        AvaloniaXamlLoader.Load(this);
+
+        // The menu that Avalonia opens after a right click in a text field would be in English.
+        Resources["StringTextFlyoutCutText"] = CommonStrings.Cut;
+        Resources["StringTextFlyoutCopyText"] = CommonStrings.Copy;
+        Resources["StringTextFlyoutPasteText"] = CommonStrings.Paste;
+    }
 
     public override void OnFrameworkInitializationCompleted()
     {
@@ -31,9 +39,10 @@ public sealed class App : Application
             return;
         }
 
-        var vault = new Vault(folder);
-        var autoLock = new AutoLock(vault, TimeProvider.System);
-        var window = new MainWindow { DataContext = new MainViewModel(vault, new Catalog(vault), folder, TimeProvider.System) };
+        var time = TimeProvider.System;
+        var vault = new Vault(folder, time);
+        var autoLock = new AutoLock(vault, time);
+        var window = new MainWindow { DataContext = new MainViewModel(vault, new Ledger(vault, time), new Catalog(vault), folder, time) };
         autoLock.Watch(window);
 
         desktop.MainWindow = window;

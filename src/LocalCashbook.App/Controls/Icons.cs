@@ -18,4 +18,10 @@ public static class Icons
     public static Geometry Lock { get; } = Geometry.Parse("M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2z M7 11V7a5 5 0 0 1 10 0v4");
 
     public static Geometry Remove { get; } = Geometry.Parse("M18 6 6 18 M6 6l12 12");
+
+    public static Geometry Previous { get; } = Geometry.Parse("m15 18-6-6 6-6");
+
+    public static Geometry Next { get; } = Geometry.Parse("m9 18 6-6-6-6");
+
+    public static Geometry Search { get; } = Geometry.Parse("m21 21-4.34-4.34 M19 11a8 8 0 1 1-16 0 8 8 0 1 1 16 0");
 }

@@ -10,7 +10,9 @@
       <ResourceDictionary.MergedDictionaries>
         <ResourceInclude Source="/Themes/Colors.axaml" />
       </ResourceDictionary.MergedDictionaries>
-      <FontFamily x:Key="BodyFont">avares://LocalCashbook/Assets/Fonts#Plus Jakarta Sans</FontFamily>
+
+      <!-- The name that Avalonia uses for the font of everything, also of lists and tooltips -->
+      <FontFamily x:Key="ContentControlThemeFontFamily">avares://LocalCashbook/Assets/Fonts#Plus Jakarta Sans</FontFamily>
     </ResourceDictionary>
   </Application.Resources>
 

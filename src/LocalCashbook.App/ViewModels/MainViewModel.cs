@@ -12,14 +12,16 @@ namespace LocalCashbook.App.ViewModels;
 public sealed partial class MainViewModel : ObservableObject
 {
     private readonly IVault _vault;
+    private readonly ILedger _ledger;
     private readonly ICatalog _catalog;
     private readonly DataFolder _folder;
     private readonly TimeProvider _time;
 
-    public MainViewModel(IVault vault, ICatalog catalog, DataFolder folder, TimeProvider time)
+    public MainViewModel(IVault vault, ILedger ledger, ICatalog catalog, DataFolder folder, TimeProvider time)
     {
         ArgumentNullException.ThrowIfNull(vault);
         _vault = vault;
+        _ledger = ledger;
         _catalog = catalog;
         _folder = folder;
         _time = time;
@@ -28,7 +30,11 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Shell))]
     public partial ObservableObject Screen { get; private set; }
+
+    /// <summary>The unlocked application, for the shortcuts of the window. Empty while it is locked.</summary>
+    public ShellViewModel? Shell => Screen as ShellViewModel;
 
     [RelayCommand]
     private void Lock() => _vault.Lock();
@@ -37,7 +43,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         VaultState.New => new SetupViewModel(_vault),
         VaultState.Locked => new LockViewModel(_vault, _time),
-        VaultState.Unlocked => new ShellViewModel(_catalog, LockCommand),
+        VaultState.Unlocked => new ShellViewModel(_ledger, _catalog, _time, LockCommand),
         _ => new UnreadableViewModel(_folder.Path),
     };
 }

@@ -12,8 +12,10 @@ public class ThemeTests
 
     private static readonly (string Text, string Background)[] Pairs =
     [
-        ("Ink", "Page"), ("MutedInk", "Page"), ("Blue", "Page"), ("Red", "Page"), ("Ink", "Selection"),
-        ("HighlightInk", "Highlight"), ("HighlightMutedInk", "Highlight"),
+        ("Ink", "Page"), ("MutedInk", "Page"), ("Blue", "Page"), ("Red", "Page"),
+        ("Ink", "Selection"), ("MutedInk", "Selection"), ("Blue", "Selection"), ("Red", "Selection"),
+        ("Ink", "Hover"), ("MutedInk", "Hover"), ("Blue", "Hover"), ("Red", "Hover"),
+        ("Ink", "Highlight"), ("Blue", "Highlight"), ("Red", "Highlight"), ("HighlightInk", "Highlight"), ("HighlightMutedInk", "Highlight"),
         ("SpineText", "Spine"), ("#FFFFFF", "Spine"), ("#FFFFFF", "SpineStep"),
         ("#FFFFFF", "Primary"), ("#FFFFFF", "PrimaryHover"), ("Page", "MutedInk"),
     ];

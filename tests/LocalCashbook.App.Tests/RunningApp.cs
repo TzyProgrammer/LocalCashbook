@@ -29,7 +29,8 @@ internal sealed class RunningApp : IDisposable
         prepare?.Invoke(_folder);
         Vault = new Vault(_folder, Time);
         AutoLock = new AutoLock(Vault, Time);
-        ViewModel = new MainViewModel(Vault, new Catalog(Vault), _folder, Time);
+        Ledger = new Ledger(Vault, Time);
+        ViewModel = new MainViewModel(Vault, Ledger, new Catalog(Vault), _folder, Time);
         Window = new MainWindow { DataContext = ViewModel };
         AutoLock.Watch(Window);
         Window.Show();
@@ -40,11 +41,16 @@ internal sealed class RunningApp : IDisposable
 
     public Vault Vault { get; }
 
+    public Ledger Ledger { get; }
+
     public AutoLock AutoLock { get; }
 
     public MainViewModel ViewModel { get; }
 
     public MainWindow Window { get; }
+
+    /// <summary>The page with the transactions. Only there while the ledger is unlocked.</summary>
+    public LedgerViewModel Page => Assert.IsType<LedgerViewModel>(ViewModel.Shell?.Pages[0].Content);
 
     /// <summary>The name of the control that receives the next key press.</summary>
     public string? FocusedName => Window.FocusManager?.GetFocusedElement() is Control control ? NameOf(control) : null;
@@ -54,14 +60,16 @@ internal sealed class RunningApp : IDisposable
         .Select(text => text.Text!);
 
     /// <summary>Creates a ledger without going through the screens.</summary>
-    public static async Task<RunningApp> StartUnlockedAsync(string? recoveryKey = null)
+    /// <param name="today">The date on the clock, or 1 January 2027 when empty.</param>
+    public static async Task<RunningApp> StartUnlockedAsync(string? recoveryKey = null, DateOnly? today = null)
     {
         var app = new RunningApp();
+        app.Time.Advance(TimeSpan.FromDays((today ?? app.Time.Today()).DayNumber - app.Time.Today().DayNumber));
         await app.Vault.CreateAsync(
             Password,
             recoveryKey ?? RecoveryKey.Generate(),
             [new("Bank", WalletKind.Bank, 2_000_000), new("E-wallet", WalletKind.Ewallet, 0), new("Tunai", WalletKind.Cash, 200_000)]);
-        await app.WaitForAsync(() => app.ViewModel.Screen is ShellViewModel);
+        await app.WaitForAsync(() => app.FocusedName == "Kategori");
         return app;
     }
 

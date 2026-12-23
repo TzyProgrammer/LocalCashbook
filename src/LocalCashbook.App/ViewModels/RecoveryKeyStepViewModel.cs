@@ -13,7 +13,7 @@ public sealed partial class RecoveryKeyStepViewModel(string recoveryKey) : Setup
     public partial string LastGroup { get; set; } = string.Empty;
 
     [ObservableProperty]
-    public partial string CopyText { get; set; } = SetupStrings.Copy;
+    public partial string CopyText { get; set; } = CommonStrings.Copy;
 
     public override string? FindProblem() =>
         string.Equals(LastGroup.Trim(), Groups[^1], StringComparison.OrdinalIgnoreCase) ? null : SetupStrings.LastGroupWrong;
