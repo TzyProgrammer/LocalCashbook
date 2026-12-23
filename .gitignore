@@ -1,0 +1,20 @@
+# Build output
+bin/
+obj/
+artifacts/
+TestResults/
+
+# Editors
+.vs/
+.vscode/
+.idea/
+*.user
+
+# Never commit real data
+*.db
+*.db-wal
+*.db-shm
+*.lcbackup
+keys.json
+*.xlsx
+*.docx

@@ -1,0 +1,11 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="using:LocalCashbook.App"
+             xmlns:vm="using:LocalCashbook.App.ViewModels"
+             x:Class="LocalCashbook.App.Views.ComingSoonView"
+             x:DataType="vm:ComingSoonViewModel">
+  <StackPanel Spacing="20">
+    <TextBlock Classes="title" Text="{Binding Title}" />
+    <TextBlock Classes="muted" Text="{x:Static app:ShellStrings.ComingSoon}" />
+  </StackPanel>
+</UserControl>

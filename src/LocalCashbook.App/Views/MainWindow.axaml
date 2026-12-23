@@ -1,0 +1,16 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:app="using:LocalCashbook.App"
+        xmlns:vm="using:LocalCashbook.App.ViewModels"
+        x:Class="LocalCashbook.App.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Title="{x:Static app:CommonStrings.AppName}"
+        Icon="/Assets/icon.ico"
+        Width="1280" Height="860"
+        MinWidth="1100" MinHeight="700"
+        WindowStartupLocation="CenterScreen"
+        Content="{Binding Screen}">
+  <Window.KeyBindings>
+    <KeyBinding Gesture="Ctrl+L" Command="{Binding LockCommand}" />
+  </Window.KeyBindings>
+</Window>

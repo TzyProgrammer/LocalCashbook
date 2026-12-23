@@ -1,0 +1,78 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="using:LocalCashbook.App"
+             xmlns:c="using:LocalCashbook.App.Controls"
+             xmlns:vm="using:LocalCashbook.App.ViewModels"
+             x:Class="LocalCashbook.App.Views.SetupView"
+             x:DataType="vm:SetupViewModel">
+  <UserControl.Styles>
+    <Style Selector="Border.step">
+      <Setter Property="MinHeight" Value="44" />
+      <Setter Property="TextElement.Foreground" Value="{DynamicResource SpineText}" />
+      <Setter Property="TextElement.FontWeight" Value="Medium" />
+    </Style>
+    <Style Selector="Border.step.current">
+      <Setter Property="TextElement.Foreground" Value="White" />
+      <Setter Property="TextElement.FontWeight" Value="Bold" />
+    </Style>
+    <Style Selector="Border.number">
+      <Setter Property="Width" Value="28" />
+      <Setter Property="Height" Value="28" />
+      <Setter Property="CornerRadius" Value="14" />
+      <Setter Property="Background" Value="{DynamicResource SpineStep}" />
+      <Setter Property="TextElement.Foreground" Value="White" />
+      <Setter Property="TextElement.FontWeight" Value="Bold" />
+    </Style>
+    <Style Selector="Border.number.done">
+      <Setter Property="Background" Value="White" />
+      <Setter Property="TextElement.Foreground" Value="#17203A" />
+    </Style>
+    <Style Selector="Border.number.current">
+      <Setter Property="Background" Value="#FFF0A6" />
+      <Setter Property="TextElement.Foreground" Value="#17203A" />
+    </Style>
+  </UserControl.Styles>
+
+  <Grid ColumnDefinitions="280,*">
+    <Border Background="{DynamicResource Spine}" Padding="28">
+      <StackPanel Spacing="40">
+        <StackPanel Orientation="Horizontal" Spacing="10">
+          <c:BookMark Width="26" Height="28" />
+          <TextBlock Classes="brand" Text="{x:Static app:CommonStrings.AppName}" />
+        </StackPanel>
+        <ItemsControl ItemsSource="{Binding Steps}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate><StackPanel Spacing="8" /></ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate DataType="vm:SetupStepViewModel">
+              <Border Classes="step" Classes.current="{Binding IsCurrent}">
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                  <Border Classes="number" Classes.current="{Binding IsCurrent}" Classes.done="{Binding IsDone}" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Number}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  </Border>
+                  <TextBlock Text="{Binding Title}" VerticalAlignment="Center" />
+                </StackPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </Border>
+
+    <DockPanel Grid.Column="1" Margin="0,0,0,40">
+      <Border DockPanel.Dock="Bottom" Margin="72,0" Padding="0,16,0,0" BorderBrush="{DynamicResource Rule}" BorderThickness="0,1,0,0">
+        <StackPanel Orientation="Horizontal" Spacing="12">
+          <Button Classes="large" Content="{x:Static app:CommonStrings.Back}" Command="{Binding BackCommand}" IsVisible="{Binding $self.IsEffectivelyEnabled}" />
+          <Button Classes="large primary" Content="{Binding NextText}" Command="{Binding NextCommand}" IsDefault="True" />
+        </StackPanel>
+      </Border>
+      <ScrollViewer>
+        <StackPanel Margin="72,64,72,16" Spacing="24">
+          <ContentControl Content="{Binding Current}" ClipToBounds="False" />
+          <TextBlock Classes="error" Text="{Binding Problem}" MinHeight="22" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+        </StackPanel>
+      </ScrollViewer>
+    </DockPanel>
+  </Grid>
+</UserControl>

@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/LocalCashbook.App/LocalCashbook.App.csproj" />
+    <Project Path="src/LocalCashbook.Core/LocalCashbook.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/LocalCashbook.App.Tests/LocalCashbook.App.Tests.csproj" />
+    <Project Path="tests/LocalCashbook.Core.Tests/LocalCashbook.Core.Tests.csproj" />
+  </Folder>
+</Solution>

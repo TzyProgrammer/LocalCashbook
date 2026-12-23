@@ -1,0 +1,86 @@
+{
+  "version": 2,
+  "dependencies": {
+    "net10.0": {
+      "Konscious.Security.Cryptography.Argon2": {
+        "type": "Direct",
+        "requested": "[1.3.1, )",
+        "resolved": "1.3.1",
+        "contentHash": "T+OAGwzYYXftahpOxO7J4xA5K6urxwGnWQf3M+Jpi+76Azv/0T3M5SuN+h7/QvXuiqNw3ZEZ5QqVLI5ygDAylw==",
+        "dependencies": {
+          "Konscious.Security.Cryptography.Blake2": "1.1.1"
+        }
+      },
+      "Microsoft.Data.Sqlite.Core": {
+        "type": "Direct",
+        "requested": "[10.0.16, )",
+        "resolved": "10.0.16",
+        "contentHash": "urQtOA8DwfmcgTXWWyXznvk1UkVkYDz8it3AT/6G6EZ5CREjBnPUFnX0OTB43qVeLRYau5ns1CZy5xsi9VA5zw==",
+        "dependencies": {
+          "SQLitePCLRaw.core": "2.1.14"
+        }
+      },
+      "SQLite3MC.PCLRaw.bundle": {
+        "type": "Direct",
+        "requested": "[2.8.0, )",
+        "resolved": "2.8.0",
+        "contentHash": "vAWi5bP1Mwil648X7cHnWdy72SFyXDHJm1HNqpA7HZuV2HCDpwboyey4TBRupCT5quh2Hnwr/HbVwynwUsBHfQ==",
+        "dependencies": {
+          "SQLite3MC.PCLRaw.lib": "2.8.0",
+          "SQLite3MC.PCLRaw.provider": "2.8.0"
+        }
+      },
+      "Konscious.Security.Cryptography.Blake2": {
+        "type": "Transitive",
+        "resolved": "1.1.1",
+        "contentHash": "odwOyzj/J/lHJZNwFWJGU/LRecBShupAJ2S8TQqZfhUe9niHzu/voBYK5wuVKsvSpzbfupKQYZguVyIk1sgOkQ=="
+      },
+      "SQLite3MC.PCLRaw.lib": {
+        "type": "Transitive",
+        "resolved": "2.8.0",
+        "contentHash": "xSx76PX8O8Zc7gtieUk4+4MTTF+cIWKA75LVte/2G+Thry/KVdS1WEjR7N3RRVVcRJuxcmRhLYu5CLwbaOuqKQ=="
+      },
+      "SQLite3MC.PCLRaw.provider": {
+        "type": "Transitive",
+        "resolved": "2.8.0",
+        "contentHash": "te0zl1gqq8xrqwl1E6yLPU7J2E9jiWb71wcelYAa4QOyHSZXR7QVv41GPZdnfloDMDGOfVv9kSHP0lW7hrqzyw==",
+        "dependencies": {
+          "SQLitePCLRaw.core": "3.0.2"
+        }
+      },
+      "SQLitePCLRaw.core": {
+        "type": "Transitive",
+        "resolved": "3.0.2",
+        "contentHash": "tnbRf0muOOSJK1RLCfyYK13jynFScgL4xMj7yC3oy8lrrGKXTKmOoWjfdV+cFfBRdppm4qST31hvp8ihgIgvMQ=="
+      }
+    },
+    "net10.0/linux-x64": {
+      "SQLite3MC.PCLRaw.lib": {
+        "type": "Transitive",
+        "resolved": "2.8.0",
+        "contentHash": "xSx76PX8O8Zc7gtieUk4+4MTTF+cIWKA75LVte/2G+Thry/KVdS1WEjR7N3RRVVcRJuxcmRhLYu5CLwbaOuqKQ=="
+      }
+    },
+    "net10.0/osx-arm64": {
+      "SQLite3MC.PCLRaw.lib": {
+        "type": "Transitive",
+        "resolved": "2.8.0",
+        "contentHash": "xSx76PX8O8Zc7gtieUk4+4MTTF+cIWKA75LVte/2G+Thry/KVdS1WEjR7N3RRVVcRJuxcmRhLYu5CLwbaOuqKQ=="
+      }
+    },
+    "net10.0/osx-x64": {
+      "SQLite3MC.PCLRaw.lib": {
+        "type": "Transitive",
+        "resolved": "2.8.0",
+        "contentHash": "xSx76PX8O8Zc7gtieUk4+4MTTF+cIWKA75LVte/2G+Thry/KVdS1WEjR7N3RRVVcRJuxcmRhLYu5CLwbaOuqKQ=="
+      }
+    },
+    "net10.0/win-x64": {
+      "SQLite3MC.PCLRaw.lib": {
+        "type": "Transitive",
+        "resolved": "2.8.0",
+        "contentHash": "xSx76PX8O8Zc7gtieUk4+4MTTF+cIWKA75LVte/2G+Thry/KVdS1WEjR7N3RRVVcRJuxcmRhLYu5CLwbaOuqKQ=="
+      }
+    }
+  }
+}

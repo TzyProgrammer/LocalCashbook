@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../src/LocalCashbook.Core/LocalCashbook.Core.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,7 @@
+<Project>
+  <!--
+    Avalonia's build package reports build statistics to its maker. The application itself never does, but in a
+    project about privacy the build should not either. This empty target replaces the one that sends them.
+  -->
+  <Target Name="AvaloniaStats" />
+</Project>

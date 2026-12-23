@@ -1,0 +1,15 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:app="using:LocalCashbook.App"
+        xmlns:c="using:LocalCashbook.App.Controls"
+        x:Class="LocalCashbook.App.Views.AlreadyOpenWindow"
+        Title="{x:Static app:CommonStrings.AppName}"
+        Icon="/Assets/icon.ico"
+        Width="460" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterScreen">
+  <StackPanel Margin="28" Spacing="16">
+    <TextBlock Text="{x:Static app:CommonStrings.AlreadyOpenTitle}" FontSize="18" FontWeight="Bold" />
+    <TextBlock Text="{x:Static app:CommonStrings.AlreadyOpenText}" TextWrapping="Wrap" LineHeight="21" />
+    <Button Classes="primary" HorizontalAlignment="Right" Content="{x:Static app:CommonStrings.Close}" IsDefault="True" IsCancel="True" c:AutoFocus.IsEnabled="True" Click="OnClose" />
+  </StackPanel>
+</Window>

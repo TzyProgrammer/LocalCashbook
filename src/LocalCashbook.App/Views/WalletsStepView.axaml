@@ -1,0 +1,60 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="using:LocalCashbook.App"
+             xmlns:c="using:LocalCashbook.App.Controls"
+             xmlns:core="using:LocalCashbook.Core.Contracts"
+             xmlns:vm="using:LocalCashbook.App.ViewModels"
+             x:Class="LocalCashbook.App.Views.WalletsStepView"
+             x:DataType="vm:WalletsStepViewModel">
+  <StackPanel Spacing="24">
+    <TextBlock Classes="title large" Text="{Binding Title}" />
+    <TextBlock Classes="lead" Text="{x:Static app:SetupStrings.WalletsText}" />
+
+    <StackPanel Width="680" HorizontalAlignment="Left">
+      <Border Classes="header" Margin="0,0,40,0">
+        <Grid ColumnDefinitions="28*,38*,34*">
+          <TextBlock Text="{x:Static app:SetupStrings.WalletHeader}" />
+          <TextBlock Grid.Column="1" Text="{x:Static app:SetupStrings.KindHeader}" />
+          <TextBlock Grid.Column="2" Text="{x:Static app:SetupStrings.BalanceHeader}" HorizontalAlignment="Right" />
+        </Grid>
+      </Border>
+
+      <ItemsControl Name="RowsControl" ItemsSource="{Binding Rows}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate DataType="vm:WalletRowViewModel">
+            <Grid ColumnDefinitions="*,40">
+              <Border Classes="line">
+                <Grid ColumnDefinitions="28*,38*,34*">
+                  <TextBox Classes="cell" MaxLength="40" Text="{Binding Name}" PlaceholderText="{x:Static app:SetupStrings.WalletNamePlaceholder}" c:AutoFocus.IsEnabled="{Binding IsAdded}" KeyDown="OnNameKeyDown" AutomationProperties.Name="{x:Static app:SetupStrings.WalletNamePlaceholder}" />
+                  <TextBlock Grid.Column="1" Classes="text muted" Text="{Binding Kind, Converter={x:Static app:Converters.WalletKindText}}" IsVisible="{Binding !IsAdded}" />
+                  <ComboBox Grid.Column="1" Classes="cell" Margin="0,0,10,0" ItemsSource="{x:Static vm:WalletRowViewModel.Kinds}" SelectedItem="{Binding Kind}" IsVisible="{Binding IsAdded}" AutomationProperties.Name="{x:Static app:SetupStrings.KindHeader}">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate DataType="core:WalletKind">
+                        <TextBlock Text="{Binding Converter={x:Static app:Converters.WalletKindText}}" />
+                      </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                  </ComboBox>
+                  <TextBox Grid.Column="2" Classes="highlight row" TextAlignment="Right" FontFeatures="tnum" MaxLength="24" Text="{Binding BalanceText}" PlaceholderText="0" KeyDown="OnBalanceKeyDown" LostFocus="OnBalanceLostFocus" AutomationProperties.Name="{Binding BalanceLabel}" />
+                </Grid>
+              </Border>
+              <Button Grid.Column="1" Classes="icon" HorizontalAlignment="Right" Command="{Binding $parent[ItemsControl].((vm:WalletsStepViewModel)DataContext).RemoveWalletCommand}" CommandParameter="{Binding}" IsVisible="{Binding $self.IsEffectivelyEnabled}" ToolTip.Tip="{Binding RemoveLabel}" AutomationProperties.Name="{Binding RemoveLabel}">
+                <c:Icon Width="16" Height="16" Data="{x:Static c:Icons.Remove}" />
+              </Button>
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
+      <Border Classes="total" Margin="0,0,40,0">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Text="{x:Static app:CommonStrings.Total}" />
+          <c:DoubleUnderline Grid.Column="1">
+            <TextBlock Classes="amount" Text="{Binding Total}" />
+          </c:DoubleUnderline>
+        </Grid>
+      </Border>
+    </StackPanel>
+
+    <Button Content="{x:Static app:SetupStrings.AddWallet}" Command="{Binding AddWalletCommand}" />
+  </StackPanel>
+</UserControl>

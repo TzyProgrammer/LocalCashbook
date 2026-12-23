@@ -1,0 +1,91 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+
+namespace LocalCashbook.Core.Rules;
+
+/// <summary>
+/// Reads and writes rupiah the way people type them: 25rb, 1,2jt, 25.000, or Rp 45.000.
+/// </summary>
+public static partial class AmountText
+{
+    /// <summary>One rupiah below a trillion. Anything larger is a typing mistake.</summary>
+    public const long Maximum = 999_999_999_999;
+
+    // Fixed here instead of taken from the id-ID culture, so the result never depends on the operating system.
+    private static readonly NumberFormatInfo Rupiah = new() { NumberGroupSeparator = ".", NumberDecimalSeparator = "," };
+
+    public static string Format(long amount) => amount.ToString("#,0", Rupiah);
+
+    /// <returns>Whole rupiah, zero for an empty text, or <see langword="null"/> when the text cannot be read.</returns>
+    public static long? Parse(string? text)
+    {
+        var compact = Whitespace().Replace(text ?? string.Empty, string.Empty).ToLowerInvariant();
+        if (compact.StartsWith("rp", StringComparison.Ordinal))
+        {
+            compact = compact[2..].TrimStart('.');
+        }
+
+        if (compact.Length == 0)
+        {
+            return 0;
+        }
+
+        var amount = Shorthand().Match(compact) is { Success: true } shorthand
+            ? ParseShorthand(shorthand.Groups["number"].Value, shorthand.Groups["unit"].Value)
+            : ParsePlain(compact);
+
+        return amount is >= 0 and <= Maximum ? amount : null;
+    }
+
+    private static long? ParseShorthand(string number, string unit)
+    {
+        var isMillion = unit is "jt" or "juta";
+
+        // "1.500rb" is one and a half million, but "1.125jt" means 1,125 million. Nobody writes thousands of juta.
+        var normalized = !isMillion && GroupedByThousand().IsMatch(number)
+            ? number.Replace(".", string.Empty, StringComparison.Ordinal)
+            : number.Replace(',', '.');
+
+        return decimal.TryParse(normalized, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var value)
+            && value <= Maximum
+            ? (long)Math.Round(value * (isMillion ? 1_000_000 : 1_000), MidpointRounding.AwayFromZero)
+            : null;
+    }
+
+    private static long? ParsePlain(string number)
+    {
+        // Bank apps copy amounts as 45.000,00 or 45,000.00.
+        if (WithCents().Match(number) is { Success: true } cents)
+        {
+            number = cents.Groups["whole"].Value;
+        }
+
+        var isPlain = Digits().IsMatch(number);
+        var isGrouped = GroupedByThousand().IsMatch(number) || GroupedByThousandWithCommas().IsMatch(number);
+        if (!isPlain && !isGrouped)
+        {
+            return null;
+        }
+
+        var digits = number.Replace(".", string.Empty, StringComparison.Ordinal).Replace(",", string.Empty, StringComparison.Ordinal);
+        return long.TryParse(digits, NumberStyles.None, CultureInfo.InvariantCulture, out var value) ? value : null;
+    }
+
+    [GeneratedRegex(@"\s")]
+    private static partial Regex Whitespace();
+
+    [GeneratedRegex(@"^(?<number>\d+(?:[.,]\d+)?|\d{1,3}(?:\.\d{3})+)(?<unit>rb|ribu|k|jt|juta)$")]
+    private static partial Regex Shorthand();
+
+    [GeneratedRegex(@"^\d+$")]
+    private static partial Regex Digits();
+
+    [GeneratedRegex(@"^\d{1,3}(\.\d{3})+$")]
+    private static partial Regex GroupedByThousand();
+
+    [GeneratedRegex(@"^\d{1,3}(,\d{3})+$")]
+    private static partial Regex GroupedByThousandWithCommas();
+
+    [GeneratedRegex(@"^(?<whole>\d{1,3}(?:\.\d{3})+),00$|^(?<whole>\d{1,3}(?:,\d{3})+)\.00$")]
+    private static partial Regex WithCents();
+}

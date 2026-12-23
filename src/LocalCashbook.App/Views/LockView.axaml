@@ -1,0 +1,48 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="using:LocalCashbook.App"
+             xmlns:v="using:LocalCashbook.App.Views"
+             xmlns:c="using:LocalCashbook.App.Controls"
+             xmlns:vm="using:LocalCashbook.App.ViewModels"
+             x:Class="LocalCashbook.App.Views.LockView"
+             x:DataType="vm:LockViewModel">
+  <v:BookCover>
+    <StackPanel Spacing="28" VerticalAlignment="Center" HorizontalAlignment="Center">
+      <Border Classes="card">
+        <Border Classes="frame">
+          <StackPanel Spacing="18">
+            <StackPanel Orientation="Horizontal" Spacing="14">
+              <c:BookMark Width="40" Height="43" HasCover="True" />
+              <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="{x:Static app:CommonStrings.AppName}" FontSize="24" FontWeight="Bold" LetterSpacing="-0.24" />
+                <TextBlock Classes="muted" Text="{Binding BookTitle}" />
+              </StackPanel>
+            </StackPanel>
+
+            <StackPanel Spacing="4" IsVisible="{Binding IsPasswordMode}">
+              <TextBlock Classes="label" Text="{x:Static app:LockStrings.Password}" />
+              <TextBox Name="PasswordBox" Classes="highlight secret" PasswordChar="•" Text="{Binding Password}" PlaceholderText="{x:Static app:LockStrings.PasswordPlaceholder}" AutomationProperties.Name="{x:Static app:LockStrings.Password}" />
+            </StackPanel>
+
+            <StackPanel Spacing="4" IsVisible="{Binding IsRecoveryKeyMode}">
+              <TextBlock Classes="label" Text="{x:Static app:LockStrings.RecoveryKey}" />
+              <TextBox Name="RecoveryKeyBox" Classes="highlight secret" MaxLength="60" Text="{Binding RecoveryKeyText}" PlaceholderText="{x:Static app:LockStrings.RecoveryKeyPlaceholder}" AutomationProperties.Name="{x:Static app:LockStrings.RecoveryKey}" />
+            </StackPanel>
+
+            <StackPanel Spacing="4" IsVisible="{Binding IsNewPasswordMode}">
+              <TextBlock Classes="label" Text="{x:Static app:LockStrings.NewPassword}" />
+              <TextBox Name="NewPasswordBox" Classes="highlight secret" PasswordChar="•" Text="{Binding NewPassword}" AutomationProperties.Name="{x:Static app:LockStrings.NewPassword}" />
+              <TextBlock Classes="label" Margin="0,14,0,0" Text="{x:Static app:LockStrings.RepeatNewPassword}" />
+              <TextBox Name="RepeatPasswordBox" Classes="highlight secret" PasswordChar="•" Text="{Binding RepeatPassword}" AutomationProperties.Name="{x:Static app:LockStrings.RepeatNewPassword}" />
+            </StackPanel>
+
+            <TextBlock Classes="message" Classes.problem="{Binding IsProblem}" Text="{Binding Message}" AutomationProperties.LiveSetting="Polite" />
+            <Button Classes="large primary" HorizontalAlignment="Stretch" Content="{Binding SubmitText}" Command="{Binding SubmitCommand}" IsDefault="True" />
+            <Button Classes="link" Content="{Binding SwitchText}" Command="{Binding SwitchModeCommand}" />
+          </StackPanel>
+        </Border>
+      </Border>
+      <TextBlock Foreground="{DynamicResource SpineText}" HorizontalAlignment="Center" Text="{x:Static app:LockStrings.Footer}" />
+    </StackPanel>
+  </v:BookCover>
+</UserControl>

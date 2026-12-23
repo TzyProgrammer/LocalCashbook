@@ -1,0 +1,42 @@
+<!-- The closed cashbook: a blue cover with a darker spine and two corners. Used while nothing may be read. -->
+<ContentControl xmlns="https://github.com/avaloniaui"
+                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                x:Class="LocalCashbook.App.Views.BookCover">
+  <ContentControl.Styles>
+    <Style Selector="Border.card">
+      <Setter Property="Width" Value="440" />
+      <Setter Property="Padding" Value="8" />
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="Background" Value="{DynamicResource Page}" />
+    </Style>
+    <Style Selector="Border.frame">
+      <Setter Property="Padding" Value="28,28,28,24" />
+      <Setter Property="CornerRadius" Value="2" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Blue}" />
+      <Setter Property="BorderThickness" Value="1.5" />
+    </Style>
+    <Style Selector="TextBox.secret">
+      <Setter Property="FontSize" Value="18" />
+    </Style>
+    <Style Selector="TextBlock.message">
+      <Setter Property="MinHeight" Value="40" />
+      <Setter Property="LineHeight" Value="20" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Foreground" Value="{DynamicResource MutedInk}" />
+    </Style>
+    <Style Selector="TextBlock.message.problem">
+      <Setter Property="Foreground" Value="{DynamicResource Red}" />
+    </Style>
+  </ContentControl.Styles>
+
+  <ContentControl.Template>
+    <ControlTemplate TargetType="ContentControl">
+      <Panel Background="{DynamicResource Spine}">
+        <Rectangle Width="72" HorizontalAlignment="Left" Fill="{DynamicResource SpineFold}" />
+        <Path Data="M0 0H120V120z" HorizontalAlignment="Right" VerticalAlignment="Top" Fill="{DynamicResource SpineFold}" />
+        <Path Data="M120 0V120H0z" HorizontalAlignment="Right" VerticalAlignment="Bottom" Fill="{DynamicResource SpineFold}" />
+        <ContentPresenter Name="PART_ContentPresenter" Margin="96,24,24,24" Content="{TemplateBinding Content}" />
+      </Panel>
+    </ControlTemplate>
+  </ContentControl.Template>
+</ContentControl>

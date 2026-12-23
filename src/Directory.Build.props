@@ -1,0 +1,15 @@
+<Project>
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+  <PropertyGroup>
+    <!-- Listed here so the lock files cover every platform that gets a package. -->
+    <RuntimeIdentifiers>win-x64;linux-x64;osx-arm64;osx-x64</RuntimeIdentifiers>
+    <!-- Line numbers in error reports, without separate files. -->
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+
+  <!-- The runtimes of all four platforms are only needed to publish. Without them, a first restore downloads about 200 MB less. -->
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' == ''">
+    <EnableRuntimePackDownload>false</EnableRuntimePackDownload>
+  </PropertyGroup>
+</Project>

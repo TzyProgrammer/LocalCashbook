@@ -1,0 +1,42 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="using:LocalCashbook.App"
+             xmlns:c="using:LocalCashbook.App.Controls"
+             xmlns:vm="using:LocalCashbook.App.ViewModels"
+             x:Class="LocalCashbook.App.Views.LedgerView"
+             x:DataType="vm:LedgerViewModel">
+  <StackPanel Spacing="20">
+    <TextBlock Classes="title" Text="{x:Static app:ShellStrings.Ledger}" />
+    <TextBlock Classes="muted" Text="{x:Static app:ShellStrings.LedgerIntro}" />
+    <StackPanel Width="640" HorizontalAlignment="Left">
+      <Border Classes="header">
+        <Grid ColumnDefinitions="28*,38*,34*">
+          <TextBlock Text="{x:Static app:SetupStrings.WalletHeader}" />
+          <TextBlock Grid.Column="1" Text="{x:Static app:SetupStrings.KindHeader}" />
+          <TextBlock Grid.Column="2" Text="{x:Static app:SetupStrings.BalanceHeader}" HorizontalAlignment="Right" />
+        </Grid>
+      </Border>
+      <ItemsControl ItemsSource="{Binding Wallets}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate DataType="vm:LedgerViewModel+WalletLine">
+            <Border Classes="line">
+              <Grid ColumnDefinitions="28*,38*,34*">
+                <TextBlock Classes="text label" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                <TextBlock Grid.Column="1" Classes="text muted" Text="{Binding Kind}" />
+                <TextBlock Grid.Column="2" Classes="text amount" Text="{Binding BalanceText}" />
+              </Grid>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <Border Classes="total">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Text="{x:Static app:CommonStrings.Total}" />
+          <c:DoubleUnderline Grid.Column="1">
+            <TextBlock Classes="amount" Text="{Binding Total}" />
+          </c:DoubleUnderline>
+        </Grid>
+      </Border>
+    </StackPanel>
+  </StackPanel>
+</UserControl>

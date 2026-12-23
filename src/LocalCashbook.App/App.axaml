@@ -1,0 +1,33 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:LocalCashbook.App.ViewModels"
+             xmlns:v="using:LocalCashbook.App.Views"
+             x:Class="LocalCashbook.App.App"
+             RequestedThemeVariant="Light">
+
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="/Themes/Colors.axaml" />
+      </ResourceDictionary.MergedDictionaries>
+      <FontFamily x:Key="BodyFont">avares://LocalCashbook/Assets/Fonts#Plus Jakarta Sans</FontFamily>
+    </ResourceDictionary>
+  </Application.Resources>
+
+  <Application.DataTemplates>
+    <DataTemplate DataType="vm:SetupViewModel"><v:SetupView /></DataTemplate>
+    <DataTemplate DataType="vm:PasswordStepViewModel"><v:PasswordStepView /></DataTemplate>
+    <DataTemplate DataType="vm:RecoveryKeyStepViewModel"><v:RecoveryKeyStepView /></DataTemplate>
+    <DataTemplate DataType="vm:WalletsStepViewModel"><v:WalletsStepView /></DataTemplate>
+    <DataTemplate DataType="vm:LockViewModel"><v:LockView /></DataTemplate>
+    <DataTemplate DataType="vm:UnreadableViewModel"><v:UnreadableView /></DataTemplate>
+    <DataTemplate DataType="vm:ShellViewModel"><v:ShellView /></DataTemplate>
+    <DataTemplate DataType="vm:LedgerViewModel"><v:LedgerView /></DataTemplate>
+    <DataTemplate DataType="vm:ComingSoonViewModel"><v:ComingSoonView /></DataTemplate>
+  </Application.DataTemplates>
+
+  <Application.Styles>
+    <FluentTheme />
+    <StyleInclude Source="/Themes/Controls.axaml" />
+  </Application.Styles>
+</Application>
