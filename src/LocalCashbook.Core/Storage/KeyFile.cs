@@ -16,7 +16,20 @@ internal sealed record KeyFile(int Version, string Ledger, KdfSettings Kdf, Wrap
     {
         try
         {
-            var keys = JsonSerializer.Deserialize(AtomicFile.Read(path), KeyFileJson.Default.KeyFile);
+            return Parse(AtomicFile.Read(path));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    /// <returns><see langword="null"/> when this is not the content of a complete key file.</returns>
+    public static KeyFile? Parse(byte[] content)
+    {
+        try
+        {
+            var keys = JsonSerializer.Deserialize(content, KeyFileJson.Default.KeyFile);
             return keys is { Version: >= 1 }
                 && DataFolder.IsLedgerName(keys.Ledger)
                 && keys.Kdf.IsAcceptable
@@ -25,7 +38,7 @@ internal sealed record KeyFile(int Version, string Ledger, KdfSettings Kdf, Wrap
                 ? keys
                 : null;
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
+        catch (JsonException)
         {
             return null;
         }

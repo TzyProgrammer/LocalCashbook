@@ -33,8 +33,8 @@ internal sealed class RunningApp : IDisposable
         Time = new ManualTime(today ?? new DateOnly(2027, 1, 1));
         Vault = new Vault(_folder, Time);
         AutoLock = new AutoLock(Vault, Time);
-        Ledger = new Ledger(Vault, Time);
-        ViewModel = new MainViewModel(Vault, Ledger, new Catalog(Vault, Time), new Insights(Vault, Time), _folder, Time);
+        Services = Services.Create(Vault, _folder, Time);
+        ViewModel = new MainViewModel(Services, AutoLock, Files, _folder.Path);
         Window = new MainWindow { DataContext = ViewModel };
         AutoLock.Watch(Window);
         Window.Show();
@@ -45,9 +45,14 @@ internal sealed class RunningApp : IDisposable
 
     public Vault Vault { get; }
 
-    public Ledger Ledger { get; }
+    public Services Services { get; }
+
+    public ILedger Ledger => Services.Ledger;
 
     public AutoLock AutoLock { get; }
+
+    /// <summary>Answers instead of the windows of the operating system for opening and saving files.</summary>
+    public FakeFiles Files { get; } = new();
 
     public MainViewModel ViewModel { get; }
 
@@ -65,9 +70,9 @@ internal sealed class RunningApp : IDisposable
 
     /// <summary>Creates a ledger without going through the screens.</summary>
     /// <param name="today">The date on the clock, or 1 January 2027 when empty.</param>
-    public static async Task<RunningApp> StartUnlockedAsync(string? recoveryKey = null, DateOnly? today = null)
+    public static async Task<RunningApp> StartUnlockedAsync(string? recoveryKey = null, DateOnly? today = null, Action<DataFolder>? prepare = null)
     {
-        var app = new RunningApp(today: today);
+        var app = new RunningApp(prepare, today);
         await app.Vault.CreateAsync(
             Password,
             recoveryKey ?? RecoveryKey.Generate(),
@@ -180,6 +185,7 @@ internal sealed class RunningApp : IDisposable
         Window.Close();
         AutoLock.Dispose();
         Vault.Dispose();
+        Files.Dispose();
         Directory.Delete(_folder.Path, recursive: true);
     }
 

@@ -1,0 +1,14 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:v="using:LocalCashbook.App.Views"
+             xmlns:vm="using:LocalCashbook.App.ViewModels"
+             x:Class="LocalCashbook.App.Views.RestoreScreen"
+             x:DataType="vm:RestoreScreenViewModel">
+  <v:BookCover>
+    <Border Classes="card" Width="NaN" HorizontalAlignment="Center" VerticalAlignment="Center">
+      <Border Classes="frame">
+        <v:RestoreView DataContext="{Binding Question}" />
+      </Border>
+    </Border>
+  </v:BookCover>
+</UserControl>

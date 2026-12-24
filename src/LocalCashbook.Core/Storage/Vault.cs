@@ -38,6 +38,9 @@ public sealed class Vault : IVault, IDisposable
 
     public event EventHandler? StateChanged;
 
+    /// <summary>Raised with the open ledger right before it is locked or closed. Handlers must not throw.</summary>
+    internal event Action<SqliteConnection>? Closing;
+
     public VaultState State { get; private set; }
 
     public TimeSpan RetryAfter
@@ -54,11 +57,7 @@ public sealed class Vault : IVault, IDisposable
     public async Task CreateAsync(string password, string recoveryKey, IReadOnlyList<NewWallet> wallets)
     {
         RequireLongEnough(password);
-        if (!RecoveryKey.TryNormalize(recoveryKey, out var normalizedKey))
-        {
-            throw new ArgumentException("The recovery key is incomplete.", nameof(recoveryKey));
-        }
-
+        var normalizedKey = RequireComplete(recoveryKey);
         var names = wallets.Select(wallet => wallet.Name.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
         if (names.Count == 0 || names.Count < wallets.Count || names.Contains(string.Empty))
         {
@@ -124,22 +123,22 @@ public sealed class Vault : IVault, IDisposable
         }) == UnlockResult.Success;
     }
 
-    public async Task<string?> RenewRecoveryKeyAsync(string password)
+    public async Task<bool> RenewRecoveryKeyAsync(string password, string recoveryKey)
     {
-        string? recoveryKey = null;
-        await RunAsync(() =>
+        var normalizedKey = RequireComplete(recoveryKey);
+        return await RunAsync(() =>
         {
-            var result = Unwrap(keys => keys.Password, password, out var keys, out var dataKey);
+            var result = Unwrap(keys => keys.Password, password, out _, out var dataKey);
             if (result == UnlockResult.Success)
             {
-                recoveryKey = RecoveryKey.Generate();
-                ReplaceDataKey(keys, dataKey, password, recoveryKey);
+                ReplaceDataKey(dataKey, password, normalizedKey);
             }
 
             return result;
-        });
-        return recoveryKey;
+        }) == UnlockResult.Success;
     }
+
+    public Task<DateOnly?> GetRecoveryKeyDateAsync() => Task.Run(() => KeyFile.Read(_folder.KeyFilePath)?.Recovery.CreatedOn);
 
     public void Lock()
     {
@@ -150,6 +149,7 @@ public sealed class Vault : IVault, IDisposable
                 return;
             }
 
+            AnnounceClosing();
             CloseConnection();
             State = VaultState.Locked;
         }
@@ -161,6 +161,7 @@ public sealed class Vault : IVault, IDisposable
     {
         lock (_sync)
         {
+            AnnounceClosing();
             CloseConnection();
         }
     }
@@ -183,6 +184,7 @@ public sealed class Vault : IVault, IDisposable
         {
             using var transaction = connection.BeginTransaction();
             var result = change(connection);
+            SettingsTable.RenewRevision(connection);
             transaction.Commit();
             return result;
         }
@@ -192,30 +194,64 @@ public sealed class Vault : IVault, IDisposable
         }
     });
 
-    private async Task<UnlockResult> RunAsync(Func<UnlockResult> work)
+    /// <summary>
+    /// Puts another ledger in charge. It is complete and has been checked before anything changes, and a crash at any
+    /// moment after that leaves one of the two in charge.
+    /// </summary>
+    /// <param name="prepare">Writes the new ledger to <see cref="DataFolder.DraftPath"/>, and returns the keys that open it.</param>
+    /// <param name="keepCurrent">Saves what is about to be replaced. Gets no connection when nothing is open.</param>
+    internal async Task<UnlockResult> ReplaceAsync(
+        Func<(UnlockResult Result, KeyFile? Keys, byte[] DataKey)> prepare, Action<SqliteConnection?> keepCurrent)
     {
         var stateBefore = State;
-        var result = await Task.Run(() =>
+        var result = await RunAsync(() =>
         {
-            lock (_sync)
+            var (result, keys, dataKey) = prepare();
+            if (result != UnlockResult.Success)
             {
-                return work();
+                return result;
             }
+
+            keepCurrent(_connection);
+            return Install(keys! with { Ledger = _folder.NextLedgerName() }, dataKey);
         });
 
-        if (State != stateBefore)
+        if (result == UnlockResult.Success && stateBefore == VaultState.Unlocked)
         {
+            // The state is still the same, but everything that has been read is about the old ledger.
             StateChanged?.Invoke(this, EventArgs.Empty);
         }
 
         return result;
     }
 
+    private async Task<UnlockResult> RunAsync(Func<UnlockResult> work)
+    {
+        var stateBefore = State;
+        try
+        {
+            return await Task.Run(() =>
+            {
+                lock (_sync)
+                {
+                    return work();
+                }
+            });
+        }
+        finally
+        {
+            if (State != stateBefore)
+            {
+                StateChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+    }
+
     private VaultState FindState()
     {
         var keys = KeyFile.Read(_folder.KeyFilePath);
 
-        // The computer went down between writing keys.json and naming the first ledger.
+        // The computer went down between writing keys.json and giving a new ledger its name.
         if (keys is not null && File.Exists(_folder.DraftPath) && !File.Exists(_folder.PathOf(keys.Ledger)))
         {
             AtomicFile.Move(_folder.DraftPath, _folder.PathOf(keys.Ledger));
@@ -246,20 +282,46 @@ public sealed class Vault : IVault, IDisposable
             using var connection = LedgerFile.Create(_folder.DraftPath, dataKey);
             Migrations.Apply(connection);
             StartingData.Insert(connection, wallets);
+            Backups.RemindAfterAWeek(connection, _time.Today());
         }
         catch (SqliteException e)
         {
             throw new IOException("The new ledger could not be written.", e);
         }
 
-        var keys = WrapDataKey(DataFolder.LedgerName(1), dataKey, password, recoveryKey);
-        keys.Save(_folder.KeyFilePath);
-        AtomicFile.Move(_folder.DraftPath, _folder.PathOf(keys.Ledger));
-
-        if (Open(keys, dataKey) != UnlockResult.Success)
+        if (Install(WrapDataKey(_folder.NextLedgerName(), dataKey, password, recoveryKey), dataKey) != UnlockResult.Success)
         {
             throw new IOException("The new ledger could not be opened.");
         }
+    }
+
+    /// <summary>
+    /// Puts the complete ledger at <see cref="DataFolder.DraftPath"/> in charge. When there is a keys.json already,
+    /// replacing it is the last step, so a crash before that changes nothing. When there is none, it has to come
+    /// first, because a ledger without keys looks damaged, and <see cref="FindState"/> does the rest after a crash.
+    /// </summary>
+    private UnlockResult Install(KeyFile keys, byte[] dataKey)
+    {
+        var isReplacement = File.Exists(_folder.KeyFilePath);
+        if (!isReplacement)
+        {
+            keys.Save(_folder.KeyFilePath);
+        }
+
+        AtomicFile.Move(_folder.DraftPath, _folder.PathOf(keys.Ledger));
+        if (isReplacement)
+        {
+            keys.Save(_folder.KeyFilePath);
+        }
+
+        var result = Open(keys, dataKey);
+        if (result != UnlockResult.Success)
+        {
+            // Whatever would still be written to the old ledger now would be lost.
+            State = VaultState.Locked;
+        }
+
+        return result;
     }
 
     private UnlockResult UnwrapWithRecoveryKey(string recoveryKey, out KeyFile keys, out byte[] dataKey)
@@ -295,14 +357,17 @@ public sealed class Vault : IVault, IDisposable
         try
         {
             connection = LedgerFile.Open(_folder.PathOf(keys.Ledger), dataKey);
-            var version = Migrations.VersionOf(connection);
-            if (version != Migrations.LatestVersion)
+            if (Migrations.Compare(connection) is var result and not UnlockResult.Success)
             {
                 connection.Dispose();
-                return version > Migrations.LatestVersion ? UnlockResult.NewerVersion : UnlockResult.Unreadable;
+                return result;
             }
+
+            // Now, while a backup can still be chosen, and not halfway through a page. It takes a tenth of a second
+            // for twenty thousand transactions.
+            LedgerFile.RequireIntact(connection);
         }
-        catch (SqliteException)
+        catch (Exception e) when (e is SqliteException or InvalidDataException)
         {
             connection?.Dispose();
             return UnlockResult.Unreadable;
@@ -314,7 +379,7 @@ public sealed class Vault : IVault, IDisposable
 
         _connection = connection;
         State = VaultState.Unlocked;
-        DeleteOtherLedgers(keys.Ledger);
+        DeleteLeftovers(keys.Ledger);
         return UnlockResult.Success;
     }
 
@@ -325,32 +390,29 @@ public sealed class Vault : IVault, IDisposable
     /// Writes a complete new file first, and only then points keys.json at it. A crash at any moment leaves
     /// one of the two files in charge, and both hold the same transactions.
     /// </summary>
-    private void ReplaceDataKey(KeyFile keys, byte[] dataKey, string password, string recoveryKey)
+    private void ReplaceDataKey(byte[] dataKey, string password, string recoveryKey)
     {
         var current = _connection ?? throw new VaultLockedException();
-        var newLedger = DataFolder.NextLedgerName(keys.Ledger);
         var newDataKey = RandomNumberGenerator.GetBytes(WrappedKey.DataKeyLength);
-
-        DataFolder.DeleteDatabase(_folder.PathOf(newLedger));
-        LedgerFile.CopyWithNewKey(current, _folder.PathOf(newLedger), dataKey, newDataKey);
-
-        var replacement = LedgerFile.Open(_folder.PathOf(newLedger), newDataKey);
         try
         {
-            LedgerFile.RequireIntact(replacement);
-            WrapDataKey(newLedger, newDataKey, password, recoveryKey).Save(_folder.KeyFilePath);
+            DataFolder.DeleteDatabase(_folder.DraftPath);
+            LedgerFile.CopyWithNewKey(current, _folder.DraftPath, dataKey, newDataKey);
         }
-        catch
+        catch (SqliteException e)
         {
-            replacement.Dispose();
-            throw;
+            throw new IOException("The ledger could not be encrypted again.", e);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(dataKey);
         }
 
-        CloseConnection();
-        _connection = replacement;
-        DeleteOtherLedgers(newLedger);
-        CryptographicOperations.ZeroMemory(dataKey);
-        CryptographicOperations.ZeroMemory(newDataKey);
+        if (LedgerFile.Check(_folder.DraftPath, newDataKey) != UnlockResult.Success
+            || Install(WrapDataKey(_folder.NextLedgerName(), newDataKey, password, recoveryKey), newDataKey) != UnlockResult.Success)
+        {
+            throw new IOException("The ledger could not be encrypted again.");
+        }
     }
 
     private KeyFile WrapDataKey(string ledger, byte[] dataKey, string password, string recoveryKey)
@@ -364,19 +426,13 @@ public sealed class Vault : IVault, IDisposable
             WrappedKey.Wrap(dataKey, recoveryKey, kdf) with { CreatedOn = _time.Today() });
     }
 
-    /// <summary>Clears what an interrupted key change left behind. A file that is still in use waits until next time.</summary>
-    private void DeleteOtherLedgers(string current)
+    /// <summary>Clears what has been replaced, and what an interruption left behind.</summary>
+    private void DeleteLeftovers(string current)
     {
-        foreach (var ledger in _folder.FindLedgers().Where(name => name != current))
+        string[] leftovers = [.. _folder.FindLedgers().Where(name => name != current).Select(_folder.PathOf), _folder.DraftPath, _folder.CopyPath];
+        foreach (var leftover in leftovers)
         {
-            try
-            {
-                DataFolder.DeleteDatabase(_folder.PathOf(ledger));
-            }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-            {
-                // Harmless: no key opens this file any more.
-            }
+            DataFolder.TryDeleteDatabase(leftover);
         }
     }
 
@@ -392,11 +448,23 @@ public sealed class Vault : IVault, IDisposable
         }
     }
 
+    private void AnnounceClosing()
+    {
+        if (_connection is not null)
+        {
+            Closing?.Invoke(_connection);
+        }
+    }
+
     private void CloseConnection()
     {
         _connection?.Dispose();
         _connection = null;
     }
+
+    private static string RequireComplete(string recoveryKey) => RecoveryKey.TryNormalize(recoveryKey, out var normalizedKey)
+        ? normalizedKey
+        : throw new ArgumentException("The recovery key is incomplete.", nameof(recoveryKey));
 
     private static void RequireLongEnough(string password)
     {

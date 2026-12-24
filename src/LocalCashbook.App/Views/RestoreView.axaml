@@ -1,0 +1,41 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="using:LocalCashbook.App"
+             xmlns:vm="using:LocalCashbook.App.ViewModels"
+             x:Class="LocalCashbook.App.Views.RestoreView"
+             x:DataType="vm:RestoreViewModel">
+  <StackPanel Width="560" Spacing="18">
+    <TextBlock Classes="title" FontSize="22" Text="{x:Static app:RestoreStrings.Title}" />
+    <TextBlock Classes="muted" TextWrapping="Wrap" LineHeight="20" Text="{Binding Text}" />
+
+    <StackPanel Spacing="12">
+      <TextBlock TextWrapping="Wrap" LineHeight="20" Text="{x:Static app:RestoreStrings.Nothing}" IsVisible="{Binding IsEmpty}" />
+      <ListBox Name="RowsList" Classes="choices" MaxHeight="221" ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}" IsVisible="{Binding !IsEmpty}" AutomationProperties.Name="{x:Static app:RestoreStrings.List}">
+        <ListBox.Styles>
+          <Style Selector="ListBoxItem" x:DataType="vm:BackupRow">
+            <Setter Property="AutomationProperties.Name" Value="{Binding Title}" />
+          </Style>
+        </ListBox.Styles>
+        <ListBox.ItemTemplate>
+          <DataTemplate DataType="vm:BackupRow">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+              <TextBlock Classes="label" Text="{Binding Title}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="1" Classes="muted" Text="{Binding Count}" VerticalAlignment="Center" />
+            </Grid>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+      <Button Name="ChooseButton" Content="{Binding ChooseText}" Command="{Binding ChooseFileCommand}" />
+    </StackPanel>
+
+    <StackPanel Spacing="6">
+      <TextBlock Classes="label" Text="{x:Static app:RestoreStrings.Secret}" />
+      <TextBox Name="SecretBox" Classes="highlight" PasswordChar="•" Text="{Binding Secret}" AutomationProperties.Name="{x:Static app:RestoreStrings.Secret}" />
+    </StackPanel>
+    <TextBlock Classes="muted" Classes.error="{Binding IsProblem}" MinHeight="40" LineHeight="20" TextWrapping="Wrap" Text="{Binding Message}" AutomationProperties.LiveSetting="Polite" />
+    <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right">
+      <Button Content="{x:Static app:CommonStrings.Cancel}" Command="{Binding CancelCommand}" IsCancel="True" />
+      <Button Classes="primary" Content="{x:Static app:RestoreStrings.Restore}" Command="{Binding RestoreCommand}" IsDefault="True" />
+    </StackPanel>
+  </StackPanel>
+</UserControl>

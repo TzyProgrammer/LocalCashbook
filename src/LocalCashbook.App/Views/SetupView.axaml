@@ -62,10 +62,13 @@
 
     <DockPanel Grid.Column="1" Margin="0,0,0,40">
       <Border DockPanel.Dock="Bottom" Margin="72,0" Padding="0,16,0,0" BorderBrush="{DynamicResource Rule}" BorderThickness="0,1,0,0">
-        <StackPanel Orientation="Horizontal" Spacing="12">
-          <Button Classes="large" Content="{x:Static app:CommonStrings.Back}" Command="{Binding BackCommand}" IsVisible="{Binding $self.IsEffectivelyEnabled}" />
-          <Button Classes="large primary" Content="{Binding NextText}" Command="{Binding NextCommand}" IsDefault="True" />
-        </StackPanel>
+        <DockPanel>
+          <Button DockPanel.Dock="Right" Classes="link" Content="{x:Static app:SetupStrings.Restore}" Command="{Binding RestoreCommand}" IsVisible="{Binding IsFirst}" />
+          <StackPanel Orientation="Horizontal" Spacing="12">
+            <Button Classes="large" Content="{x:Static app:CommonStrings.Back}" Command="{Binding BackCommand}" IsVisible="{Binding $self.IsEffectivelyEnabled}" />
+            <Button Classes="large primary" Content="{Binding NextText}" Command="{Binding NextCommand}" IsDefault="True" />
+          </StackPanel>
+        </DockPanel>
       </Border>
       <ScrollViewer>
         <StackPanel Margin="72,64,72,16" Spacing="24">

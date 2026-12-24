@@ -1,0 +1,44 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="using:LocalCashbook.App"
+             xmlns:vm="using:LocalCashbook.App.ViewModels"
+             x:Class="LocalCashbook.App.Views.ExcelPreview"
+             x:DataType="vm:ReportsViewModel">
+  <UserControl.Resources>
+    <DataTemplate x:Key="Row" DataType="vm:SheetRow">
+      <ItemsControl ItemsSource="{Binding Cells}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate><DockPanel /></ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate DataType="vm:SheetCell">
+            <Border Classes="sheet" Classes.rest="{Binding HasRest}" Width="{Binding Width}">
+              <TextBlock Classes.amount="{Binding IsAmount}" Classes.muted="{Binding IsMuted}" Classes.strong="{Binding IsBold}" Text="{Binding Text}" />
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </DataTemplate>
+  </UserControl.Resources>
+
+  <Border Background="{DynamicResource Page}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" TextElement.Foreground="{DynamicResource Ink}" TextElement.FontSize="12" ClipToBounds="True">
+    <StackPanel>
+      <Border Classes="letters">
+        <ContentControl Content="{Binding Sheet.Columns}" ContentTemplate="{StaticResource Row}" />
+      </Border>
+      <ItemsControl ItemsSource="{Binding Sheet.Rows}" ItemTemplate="{StaticResource Row}" />
+      <ListBox Classes="tabs" ItemsSource="{Binding Preview.Sheets}" SelectedItem="{Binding Sheet}" SelectionMode="AlwaysSelected" AutomationProperties.Name="{x:Static app:ReportStrings.Sheets}">
+        <ListBox.Styles>
+          <Style Selector="ListBoxItem" x:DataType="vm:SheetPreview">
+            <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+          </Style>
+        </ListBox.Styles>
+        <ListBox.ItemTemplate>
+          <DataTemplate DataType="vm:SheetPreview">
+            <TextBlock Text="{Binding Name}" />
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+    </StackPanel>
+  </Border>
+</UserControl>

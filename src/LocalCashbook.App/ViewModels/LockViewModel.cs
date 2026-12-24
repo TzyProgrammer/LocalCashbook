@@ -1,3 +1,4 @@
+using System.Windows.Input;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -12,11 +13,12 @@ public sealed partial class LockViewModel : ObservableObject
     private readonly IVault _vault;
     private readonly DispatcherTimer _countdown;
 
-    public LockViewModel(IVault vault, TimeProvider time)
+    public LockViewModel(IVault vault, TimeProvider time, ICommand restoreCommand)
     {
         ArgumentNullException.ThrowIfNull(vault);
         ArgumentNullException.ThrowIfNull(time);
         _vault = vault;
+        RestoreCommand = restoreCommand;
         BookTitle = LockStrings.BookOf(time.GetLocalNow().Year);
         _countdown = new DispatcherTimer(TimeSpan.FromSeconds(1), DispatcherPriority.Normal, (_, _) => ShowPause());
         _countdown.Stop();
@@ -28,6 +30,12 @@ public sealed partial class LockViewModel : ObservableObject
     public event EventHandler? SecretRejected;
 
     public string BookTitle { get; }
+
+    public ICommand RestoreCommand { get; }
+
+    /// <summary>Whether the right password does not help any more, because the ledger is damaged.</summary>
+    [ObservableProperty]
+    public partial bool IsDamaged { get; private set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsPasswordMode), nameof(IsRecoveryKeyMode), nameof(IsNewPasswordMode), nameof(SwitchText), nameof(SubmitText))]
@@ -156,6 +164,7 @@ public sealed partial class LockViewModel : ObservableObject
                 break;
             case UnlockResult.Unreadable:
                 Reject(LockStrings.Unreadable);
+                IsDamaged = true;
                 break;
             case UnlockResult.NewerVersion:
                 Reject(LockStrings.NewerVersion);
@@ -193,7 +202,7 @@ public sealed partial class LockViewModel : ObservableObject
     {
         Message = Mode switch
         {
-            LockMode.Password => LockStrings.AutoLockHint(AutoLock.DefaultDelay),
+            LockMode.Password => LockStrings.AutoLockHint,
             LockMode.RecoveryKey => LockStrings.RecoveryKeyHint,
             _ => LockStrings.NewPasswordHint,
         };

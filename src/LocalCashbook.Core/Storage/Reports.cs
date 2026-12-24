@@ -1,0 +1,53 @@
+using LocalCashbook.Core.Contracts;
+using LocalCashbook.Core.Reporting;
+using LocalCashbook.Core.Rules;
+using Microsoft.Data.Sqlite;
+
+namespace LocalCashbook.Core.Storage;
+
+public sealed class Reports(Vault vault, TimeProvider? time = null) : IReports
+{
+    private readonly TimeProvider _time = time ?? TimeProvider.System;
+
+    public Task<Report> GetAsync(Period period)
+    {
+        ArgumentNullException.ThrowIfNull(period);
+        return vault.QueryAsync(connection => new Report(Insights.Read(connection, period, _time.Today()), ReadLines(connection, period)));
+    }
+
+    public Task ExportExcelAsync(Report report, string path)
+    {
+        ArgumentNullException.ThrowIfNull(report);
+        return SaveAsync(path, stream => ExcelReport.Write(report, stream));
+    }
+
+    public Task ExportWordAsync(Report report, IReadOnlyList<ChartImage> charts, string path)
+    {
+        ArgumentNullException.ThrowIfNull(report);
+        ArgumentNullException.ThrowIfNull(charts);
+        return SaveAsync(path, stream => WordReport.Write(report, charts, _time.Today(), stream));
+    }
+
+    private static List<ReportLine> ReadLines(SqliteConnection connection, Period period) => connection.Query(
+        """
+        SELECT t.date, t.type, t.amount, w.name, o.name, c.name, t.note
+        FROM transactions t
+        JOIN wallets w ON w.id = t.wallet_id
+        LEFT JOIN wallets o ON o.id = t.to_wallet_id
+        LEFT JOIN categories c ON c.id = t.category_id
+        WHERE t.deleted_at IS NULL AND t.date BETWEEN $from AND $to
+        ORDER BY t.date, COALESCE(t.fee_of, t.id), t.id
+        """,
+        row => new ReportLine(
+            row.GetFieldValue<DateOnly>(0),
+            EntryTypeText.FromDatabase(row.GetString(1)),
+            row.GetInt64(2),
+            row.GetString(3),
+            row.IsDBNull(4) ? null : row.GetString(4),
+            row.IsDBNull(5) ? null : row.GetString(5),
+            row.GetString(6)),
+        ("$from", period.From),
+        ("$to", period.To));
+
+    private static Task SaveAsync(string path, Action<Stream> write) => Task.Run(() => AtomicFile.WriteElsewhere(path, write));
+}

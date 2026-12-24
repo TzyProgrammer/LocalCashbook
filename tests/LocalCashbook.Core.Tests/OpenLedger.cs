@@ -23,6 +23,9 @@ internal sealed class OpenLedger : IDisposable
         Ledger = new Ledger(Vault, Time);
         Catalog = new Catalog(Vault, Time);
         Insights = new Insights(Vault, Time);
+        Reports = new Reports(Vault, Time);
+        Backups = new Backups(Vault, _folder.Data, Time);
+        Settings = new Settings(Vault);
         Time.Advance(TimeSpan.FromDays(today.DayNumber - Time.Today().DayNumber));
     }
 
@@ -35,6 +38,14 @@ internal sealed class OpenLedger : IDisposable
     public Catalog Catalog { get; }
 
     public Insights Insights { get; }
+
+    public Reports Reports { get; }
+
+    public Backups Backups { get; }
+
+    public Settings Settings { get; }
+
+    public DataFolder Folder => _folder.Data;
 
     /// <param name="today">The date on the clock. When empty, it is the last day of January, so every day of the examples has passed.</param>
     public static async Task<OpenLedger> CreateAsync(DateOnly? today = null)

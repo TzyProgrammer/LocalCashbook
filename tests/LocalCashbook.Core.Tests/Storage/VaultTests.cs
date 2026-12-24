@@ -153,10 +153,14 @@ public sealed class VaultTests : IDisposable
         await vault.CreateAsync(Password, RecoveryKey, Wallets);
         var oldKeys = await File.ReadAllBytesAsync(_folder.Data.KeyFilePath, TestContext.Current.CancellationToken);
 
-        Assert.Null(await vault.RenewRecoveryKeyAsync(OtherPassword));
-        var newKey = await vault.RenewRecoveryKeyAsync(Password);
+        var newKey = vault.GenerateRecoveryKey();
+        Assert.False(await vault.RenewRecoveryKeyAsync(OtherPassword, newKey));
+        await Assert.ThrowsAsync<ArgumentException>(() => vault.RenewRecoveryKeyAsync(Password, "K7QD-2MXF"));
+        _time.Advance(TimeSpan.FromDays(3));
+        Assert.Equal(new DateOnly(2027, 1, 1), await vault.GetRecoveryKeyDateAsync());
+        Assert.True(await vault.RenewRecoveryKeyAsync(Password, newKey));
 
-        Assert.NotNull(newKey);
+        Assert.Equal(new DateOnly(2027, 1, 4), await vault.GetRecoveryKeyDateAsync());
         await AssertWalletsAreIntact(vault);
         vault.Lock();
         Assert.Equal(["keys.json", "ledger-2.db"], _folder.FileNames);
@@ -231,6 +235,23 @@ public sealed class VaultTests : IDisposable
         Assert.Equal(["keys.json", "ledger-1.db"], _folder.FileNames);
     }
 
+    [Fact]
+    public async Task A_new_recovery_key_that_cannot_be_saved_leaves_the_old_one_valid()
+    {
+        using var vault = OpenVault();
+        await vault.CreateAsync(Password, RecoveryKey, Wallets);
+        Directory.CreateDirectory(_folder.Data.PathOf("keys.json.tmp"));
+        await Assert.ThrowsAnyAsync<Exception>(() => vault.RenewRecoveryKeyAsync(Password, vault.GenerateRecoveryKey()));
+
+        // What is written after that must not be lost either.
+        await new Catalog(vault, _time).AddWalletAsync(new NewWallet("Celengan", WalletKind.Cash, 5_000));
+        vault.Lock();
+        Assert.Equal(UnlockResult.Success, await vault.CheckRecoveryKeyAsync(RecoveryKey));
+        Assert.Equal(UnlockResult.Success, await vault.UnlockAsync(Password));
+        Assert.Equal(4, (await new Catalog(vault, _time).GetWalletsAsync()).Count);
+        Assert.DoesNotContain("ledger-2.db", _folder.FileNames);
+    }
+
     [Theory]
     [InlineData("keys.json")]
     [InlineData("ledger-1.db")]
@@ -259,11 +280,19 @@ public sealed class VaultTests : IDisposable
         Assert.Equal(UnlockResult.Unreadable, await vault.UnlockAsync(Password));
     }
 
-    [Fact]
-    public async Task A_damaged_ledger_is_reported()
+    /// <summary>A single wrong byte is enough, also in a part of the file that is hardly ever read.</summary>
+    [Theory]
+    [InlineData(0.0)]
+    [InlineData(0.3)]
+    [InlineData(0.6)]
+    [InlineData(0.99)]
+    public async Task A_damaged_ledger_is_reported(double place)
     {
         await CreateLedger();
-        await File.WriteAllBytesAsync(_folder.Data.PathOf("ledger-1.db"), new byte[8192], TestContext.Current.CancellationToken);
+        var path = _folder.Data.PathOf("ledger-1.db");
+        var bytes = await File.ReadAllBytesAsync(path, TestContext.Current.CancellationToken);
+        bytes[(int)(bytes.Length * place)] ^= 1;
+        await File.WriteAllBytesAsync(path, bytes, TestContext.Current.CancellationToken);
 
         using var vault = OpenVault();
         Assert.Equal(UnlockResult.Unreadable, await vault.UnlockAsync(Password));

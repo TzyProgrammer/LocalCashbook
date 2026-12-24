@@ -10,6 +10,7 @@
       <SolidColorBrush x:Key="Page" Color="#FFFFFF" />
       <SolidColorBrush x:Key="Ink" Color="#17203A" />
       <SolidColorBrush x:Key="MutedInk" Color="#55607C" />
+      <SolidColorBrush x:Key="Desk" Color="#EEF2F9" />
       <SolidColorBrush x:Key="Rule" Color="#CFDAEC" />
       <SolidColorBrush x:Key="Edge" Color="#A9B7D3" />
       <SolidColorBrush x:Key="Blue" Color="#2A3FB5" />
@@ -19,6 +20,7 @@
       <SolidColorBrush x:Key="MarginRule" Color="#E7A9B0" />
       <SolidColorBrush x:Key="Primary" Color="#2A3FB5" />
       <SolidColorBrush x:Key="PrimaryHover" Color="#21338F" />
+      <SolidColorBrush x:Key="SwitchOff" Color="#7C88A6" />
 
       <SolidColorBrush x:Key="Highlight" Color="#FFF0A6" />
       <SolidColorBrush x:Key="HighlightInk" Color="#17203A" />
@@ -47,6 +49,7 @@
       <SolidColorBrush x:Key="Page" Color="#171C2F" />
       <SolidColorBrush x:Key="Ink" Color="#E8ECF8" />
       <SolidColorBrush x:Key="MutedInk" Color="#A4AFCB" />
+      <SolidColorBrush x:Key="Desk" Color="#0F1322" />
       <SolidColorBrush x:Key="Rule" Color="#2C3654" />
       <SolidColorBrush x:Key="Edge" Color="#4C587C" />
       <SolidColorBrush x:Key="Blue" Color="#A3B4FF" />
@@ -56,6 +59,7 @@
       <SolidColorBrush x:Key="MarginRule" Color="#7A4550" />
       <SolidColorBrush x:Key="Primary" Color="#3B51C9" />
       <SolidColorBrush x:Key="PrimaryHover" Color="#4A60DA" />
+      <SolidColorBrush x:Key="SwitchOff" Color="#66739A" />
 
       <SolidColorBrush x:Key="Highlight" Color="#4A3F12" />
       <SolidColorBrush x:Key="HighlightInk" Color="#FFF2B8" />

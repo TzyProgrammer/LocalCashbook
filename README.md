@@ -17,8 +17,8 @@ Work in progress. Version 1.0 is planned for 31 December 2026.
 | 1. Foundation | Encrypted ledger, password, recovery key, first run, automatic lock | Done |
 | 2. Ledger | Recording, transfers, editing, undo, search, filters | Done |
 | 3. Dashboard | Wallets, categories, matching balances, charts, analysis | Done |
-| 4. Reports and backup | Excel, Word, encrypted backup and restore | Next |
-| 5. Finishing | Trash, dark theme, demo mode, installer | Planned |
+| 4. Reports and backup | Excel, Word, encrypted backup and restore, settings | Done |
+| 5. Finishing | Trash, dark theme, demo mode, installer | Next |
 
 ## Recording a transaction
 
@@ -43,6 +43,23 @@ The dashboard is about a month, a year, or any two dates. It shows income, expen
 
 A forgotten transaction does not spoil the figures for long. *Samakan saldo* compares every wallet with the money that is really in it, and records what is missing or left over.
 
+## Reports for Word and Excel
+
+A report is about a month, a year, or any two dates, and the page shows what the file is going to look like.
+
+- *Word* gives an A4 document with a summary in words, the figures, the categories, two charts, and the five largest expenses.
+- *Excel* gives a workbook with three sheets. The totals are formulas over the list of transactions, so they follow when something in that list is changed.
+
+A report is not encrypted, because other programs have to open it. The page says so above the button.
+
+## Backup and restore
+
+A backup is made by itself when the ledger is locked or closed, on every day that something has changed. The last seven are kept next to the ledger. That helps after a mistake, but not when the laptop breaks, so once a week the application asks to copy one to a USB stick or another disk.
+
+A `.lcbackup` file is encrypted like the ledger itself, and opens with the password or the recovery key from the moment it was made. On another computer, choose *Sudah punya backup? Pulihkan datanya* on the first screen. Restoring over an existing ledger saves that one first, so it can be taken back.
+
+Every time the ledger is opened, the whole file is checked. A damaged one can be replaced by a backup right there, and is moved aside instead of deleted.
+
 ## What protects the data
 
 ![The locked application, asking for a password](docs/images/locked.png)
@@ -50,11 +67,12 @@ A forgotten transaction does not spoil the figures for long. *Samakan saldo* com
 - The ledger is an SQLite database in SQLCipher 4 format, encrypted with AES-256 and a random data key.
 - The data key is stored only in wrapped form (AES-256-GCM): once with a key made from the password, once with one made from the recovery key. Both are derived with Argon2id, using the second option recommended in RFC 9106 (64 MiB, 3 passes, 4 lanes).
 - The password and the recovery key are never stored.
-- The application locks itself after five minutes without input, and when Windows goes to sleep.
+- The application locks itself after one, five, or fifteen minutes without input, and when Windows goes to sleep.
 - The application contains no networking code. An automated check runs it on every change and fails if it tries to open an internet connection.
+- A backup is encrypted too. Without the password, it only shows when it was made and how many transactions it has.
 - Larger changes are written to a new file first and swapped in at the end, so a crash leaves the old data or the new data, never a mix.
 
-It does not protect a computer that is already unlocked or infected with malware.
+It does not protect a computer that is already unlocked or infected with malware, and it does not protect a report after it has been saved.
 
 ## Build and test
 

@@ -23,13 +23,12 @@ public sealed class Insights(Vault vault, TimeProvider? time = null) : IInsights
     public Task<Dashboard> GetDashboardAsync(Period period)
     {
         ArgumentNullException.ThrowIfNull(period);
-        var today = _time.Today();
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(period.From, today, nameof(period));
-        return vault.QueryAsync(connection => Read(connection, period, today));
+        return vault.QueryAsync(connection => Read(connection, period, _time.Today()));
     }
 
-    private static Dashboard Read(SqliteConnection connection, Period period, DateOnly today)
+    internal static Dashboard Read(SqliteConnection connection, Period period, DateOnly today)
     {
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(period.From, today, nameof(period));
         var passed = period.Until(today);
         var spending = connection.Query(
             """

@@ -1,5 +1,6 @@
 using LocalCashbook.App.Charts;
 using LocalCashbook.Core.Contracts;
+using LocalCashbook.Core.Reporting;
 using LocalCashbook.Core.Rules;
 
 namespace LocalCashbook.App.ViewModels;
@@ -14,7 +15,6 @@ public sealed record SpendingRow(string Title, string Date, string Amount);
 public sealed class DashboardContent
 {
     private const int MostCategories = 8;
-    private const int Five = 5;
     private const int LongestLargeFigure = 10;
 
     private readonly Dashboard _data;
@@ -99,7 +99,7 @@ public sealed class DashboardContent
     public string MonthsDescription => DashboardStrings.ChartDescription(DashboardStrings.Months, string.Join(". ", Months.Select(month =>
         $"{DashboardStrings.DescribedMonth(month.Title, isIncome: true, month.Totals.Income)}, {DashboardStrings.DescribedMonth(month.Title, isIncome: false, month.Totals.Expense)}")));
 
-    public string LargestTitle => _data.Largest.Count == Five ? DashboardStrings.FiveLargest : DashboardStrings.Largest;
+    public string LargestTitle => ReportText.LargestTitle(_data);
 
     public IReadOnlyList<SpendingRow> Largest =>
     [

@@ -21,7 +21,7 @@ public class LockTests
     {
         using var app = await StartLockedAsync();
         Assert.Equal("Kata sandi", app.FocusedName);
-        Assert.Equal("Terkunci otomatis setelah 5 menit tidak dipakai.", Lock(app).Message);
+        Assert.Equal("Aplikasi terkunci sendiri kalau sedang tidak dipakai.", Lock(app).Message);
 
         app.Type("salah semua ini");
         app.Press(Key.Enter);
@@ -104,7 +104,7 @@ public class LockTests
         Assert.Equal(VaultState.Unlocked, app.Vault.State);
 
         app.Press(Key.Tab);
-        app.Time.Advance(AutoLock.DefaultDelay);
+        app.Time.Advance(TimeSpan.FromMinutes(5));
         app.AutoLock.Check();
         app.Update();
         Assert.Equal(VaultState.Locked, app.Vault.State);
@@ -118,7 +118,7 @@ public class LockTests
 
         app.Time.Advance(TimeSpan.FromHours(-3));
         app.AutoLock.Check();
-        app.Time.Advance(AutoLock.DefaultDelay);
+        app.Time.Advance(TimeSpan.FromMinutes(5));
         app.AutoLock.Check();
         Assert.Equal(VaultState.Locked, app.Vault.State);
     }
@@ -153,6 +153,9 @@ public class LockTests
         Assert.Contains("File data tidak lengkap", app.VisibleTexts);
         Assert.Contains(path, app.VisibleTexts);
         app.Photograph("9-file-tidak-lengkap");
+
+        app.Click(app.Find<Button>("Buka folder data"));
+        Assert.Equal([path], app.Files.Shown);
     }
 
     [AvaloniaFact]

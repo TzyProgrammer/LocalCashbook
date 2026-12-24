@@ -40,6 +40,9 @@ public static partial class DateText
     /// <summary>18 Maret</summary>
     public static string DateAndMonth(DateOnly date) => Invariant($"{date.Day} {MonthName(date)}");
 
+    /// <summary>18 Maret 2027</summary>
+    public static string Full(DateOnly date) => Invariant($"{DateAndMonth(date)} {date.Year}");
+
     /// <summary>18 Mar</summary>
     public static string DateAndShortMonth(DateOnly date) => Invariant($"{date.Day} {ShortMonth(date)}");
 
@@ -54,6 +57,20 @@ public static partial class DateText
 
     /// <summary>Mar</summary>
     public static string ShortMonth(DateOnly date) => MonthName(date)[..ShortLength];
+
+    /// <summary>hari ini, pukul 20.15, or kemarin, or Rabu, 17 Maret. The date itself is only left out for these two days.</summary>
+    /// <param name="moment">In the time zone that the reader lives in.</param>
+    public static string Moment(DateTimeOffset moment, DateOnly today)
+    {
+        var date = DateOnly.FromDateTime(moment.DateTime);
+        var day = (today.DayNumber - date.DayNumber) switch
+        {
+            0 => "hari ini",
+            1 => "kemarin",
+            _ => date.Year == today.Year ? DayAndMonth(date) : Full(date),
+        };
+        return Invariant($"{day}, pukul {moment:HH.mm}");
+    }
 
     /// <summary>
     /// Februari, 1 sampai 18 Februari, or 25 Januari sampai 3 Februari. The year is added when it is not the one

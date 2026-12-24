@@ -42,10 +42,8 @@ public sealed class App : Application
         var time = TimeProvider.System;
         var vault = new Vault(folder, time);
         var autoLock = new AutoLock(vault, time);
-        var window = new MainWindow
-        {
-            DataContext = new MainViewModel(vault, new Ledger(vault, time), new Catalog(vault, time), new Insights(vault, time), folder, time),
-        };
+        var window = new MainWindow();
+        window.DataContext = new MainViewModel(Services.Create(vault, folder, time), autoLock, new WindowFiles(window), folder.Path);
         autoLock.Watch(window);
 
         desktop.MainWindow = window;

@@ -12,7 +12,10 @@
           <TextBlock Text="{x:Static app:LockStrings.UnreadableTitle}" FontSize="24" FontWeight="Bold" LetterSpacing="-0.24" TextWrapping="Wrap" />
           <TextBlock Text="{x:Static app:LockStrings.UnreadableText}" LineHeight="21" TextWrapping="Wrap" />
           <SelectableTextBlock Text="{Binding FolderPath}" FontWeight="SemiBold" TextWrapping="Wrap" />
-          <Button Classes="large primary" HorizontalAlignment="Stretch" Content="{x:Static app:LockStrings.OpenFolder}" Click="OnOpenFolder" />
+          <StackPanel Spacing="12">
+            <Button Classes="large primary" HorizontalAlignment="Stretch" Content="{x:Static app:LockStrings.Restore}" Command="{Binding RestoreCommand}" />
+            <Button Classes="large" HorizontalAlignment="Stretch" Content="{x:Static app:LockStrings.OpenFolder}" Command="{Binding OpenFolderCommand}" />
+          </StackPanel>
         </StackPanel>
       </Border>
     </Border>

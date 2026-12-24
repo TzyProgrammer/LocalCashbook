@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using LocalCashbook.Core.Contracts;
 using Microsoft.Data.Sqlite;
 using SQLitePCL;
 
@@ -31,6 +32,21 @@ internal static class LedgerFile
         // The key can only be changed outside WAL mode. Opening the copy later switches it back.
         copy.Execute("PRAGMA journal_mode = DELETE");
         UseKey(newKey, key => raw.sqlite3_rekey(copy.Handle, key), copy);
+    }
+
+    /// <summary>Reads a whole ledger that nothing else is using, to see whether this version of the application can work with it.</summary>
+    public static UnlockResult Check(string path, ReadOnlySpan<byte> dataKey)
+    {
+        try
+        {
+            using var connection = Open(path, dataKey);
+            RequireIntact(connection);
+            return Migrations.Compare(connection);
+        }
+        catch (Exception e) when (e is SqliteException or InvalidDataException)
+        {
+            return UnlockResult.Unreadable;
+        }
     }
 
     /// <exception cref="InvalidDataException">SQLite found a problem in the file.</exception>

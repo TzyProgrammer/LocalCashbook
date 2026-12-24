@@ -1,3 +1,5 @@
+using LocalCashbook.Core.Contracts;
+
 namespace LocalCashbook.Core.Storage;
 
 /// <summary>
@@ -6,21 +8,48 @@ namespace LocalCashbook.Core.Storage;
 /// </summary>
 internal static class AtomicFile
 {
+    /// <summary>Added to the name of a file that is still being written.</summary>
+    public const string TemporaryExtension = ".tmp";
+
     private const int Attempts = 10;
     private const int PauseMilliseconds = 50;
 
     public static byte[] Read(string path) => Retry(() => File.ReadAllBytes(path));
 
-    public static void Write(string path, ReadOnlySpan<byte> content)
+    public static void Write(string path, byte[] content) => Write(path, stream => stream.Write(content));
+
+    public static void Write(string path, Action<Stream> write)
     {
-        var temporaryPath = path + ".tmp";
-        using (var stream = new FileStream(temporaryPath, FileMode.Create, FileAccess.Write, FileShare.None, 4096, FileOptions.WriteThrough))
+        var temporaryPath = TemporaryPathOf(path);
+        WriteTemporary(temporaryPath, write);
+        Move(temporaryPath, path);
+    }
+
+    /// <summary>Writes a file in a folder that the owner has chosen, where anything can be in the way.</summary>
+    /// <exception cref="FileInUseException">Another program has the old file open.</exception>
+    /// <exception cref="IOException">The file could not be written.</exception>
+    public static void WriteElsewhere(string path, Action<Stream> write)
+    {
+        var temporaryPath = TemporaryPathOf(path);
+        try
         {
-            stream.Write(content);
-            stream.Flush(flushToDisk: true);
+            WriteTemporary(temporaryPath, write);
+        }
+        catch (UnauthorizedAccessException e)
+        {
+            throw new IOException("The file could not be written.", e);
         }
 
-        Move(temporaryPath, path);
+        try
+        {
+            Move(temporaryPath, path);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // The folder accepted the new file just now, so it is the old one that is in the way.
+            Discard(temporaryPath);
+            throw new FileInUseException("Another program is using the file.", e);
+        }
     }
 
     public static void Move(string from, string to) => Retry(() =>
@@ -28,6 +57,35 @@ internal static class AtomicFile
         File.Move(from, to, overwrite: true);
         return true;
     });
+
+    private static string TemporaryPathOf(string path) => path + TemporaryExtension;
+
+    private static void WriteTemporary(string path, Action<Stream> write)
+    {
+        try
+        {
+            using var stream = new FileStream(path, FileMode.Create, FileAccess.ReadWrite, FileShare.None);
+            write(stream);
+            stream.Flush(flushToDisk: true);
+        }
+        catch
+        {
+            Discard(path);
+            throw;
+        }
+    }
+
+    private static void Discard(string path)
+    {
+        try
+        {
+            File.Delete(path);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // The disk may be gone, and then there is nothing left to clean up.
+        }
+    }
 
     private static T Retry<T>(Func<T> work)
     {

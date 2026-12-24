@@ -1,0 +1,22 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="using:LocalCashbook.App"
+             xmlns:v="using:LocalCashbook.App.Views"
+             xmlns:vm="using:LocalCashbook.App.ViewModels"
+             x:Class="LocalCashbook.App.Views.RenewRecoveryKeyView"
+             x:DataType="vm:RenewRecoveryKeyViewModel">
+  <StackPanel Width="560" Spacing="18">
+    <TextBlock Classes="title" FontSize="22" Text="{x:Static app:RecoveryKeyStrings.Title}" />
+    <TextBlock Classes="muted" TextWrapping="Wrap" LineHeight="20" Text="{x:Static app:RecoveryKeyStrings.Text}" />
+    <v:NewRecoveryKeyView Name="KeyView" DataContext="{Binding Key}" />
+    <StackPanel Spacing="6">
+      <TextBlock Classes="label" Text="{x:Static app:LockStrings.Password}" />
+      <TextBox Name="PasswordBox" Classes="highlight" Width="420" HorizontalAlignment="Left" PasswordChar="•" Text="{Binding Password}" AutomationProperties.Name="{x:Static app:LockStrings.Password}" />
+    </StackPanel>
+    <TextBlock Classes="error" MinHeight="20" TextWrapping="Wrap" Text="{Binding Problem}" AutomationProperties.LiveSetting="Polite" />
+    <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right">
+      <Button Content="{x:Static app:CommonStrings.Cancel}" Command="{Binding CancelCommand}" IsCancel="True" />
+      <Button Classes="primary" Content="{x:Static app:RecoveryKeyStrings.Save}" Command="{Binding SaveCommand}" IsDefault="True" />
+    </StackPanel>
+  </StackPanel>
+</UserControl>

@@ -9,9 +9,10 @@
              x:DataType="vm:DashboardViewModel">
   <!-- Sized so that a month with every kind of expense fits in a window of the normal size without scrolling. -->
   <Grid RowDefinitions="44,Auto,12,*">
-    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
       <TextBlock Classes="title" Text="{x:Static app:ShellStrings.Dashboard}" VerticalAlignment="Center" />
       <v:PeriodPicker Grid.Column="1" DataContext="{Binding Period}" />
+      <ComboBox Grid.Column="2" Classes="filter" MinWidth="148" ItemsSource="{x:Static vm:PeriodMode.Choices}" SelectedItem="{Binding Period.Mode}" DisplayMemberBinding="{Binding Text}" AutomationProperties.Name="{x:Static app:PeriodStrings.Mode}" />
     </Grid>
     <TextBlock Grid.Row="1" Classes="message error" Margin="0,12,0,0" Text="{Binding Period.Problem}" IsVisible="{Binding Period.Problem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" AutomationProperties.LiveSetting="Polite" />
 

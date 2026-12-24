@@ -1,0 +1,27 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="using:LocalCashbook.App"
+             xmlns:c="using:LocalCashbook.App.Controls"
+             xmlns:vm="using:LocalCashbook.App.ViewModels"
+             x:Class="LocalCashbook.App.Views.NewRecoveryKeyView"
+             x:DataType="vm:NewRecoveryKeyViewModel">
+  <StackPanel Spacing="24">
+    <ItemsControl ItemsSource="{Binding Groups}" Width="560" HorizontalAlignment="Left" AutomationProperties.Name="{Binding Text}">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate><UniformGrid Columns="3" ColumnSpacing="24" /></ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate DataType="x:String">
+          <Border Height="64" BorderBrush="{DynamicResource Edge}" BorderThickness="0,0,0,1.5">
+            <TextBlock Text="{Binding}" FontSize="28" FontWeight="Bold" LetterSpacing="2.24" FontFeatures="tnum" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+    <Button Content="{Binding CopyText}" MinWidth="96" Click="OnCopy" />
+    <StackPanel Spacing="6">
+      <TextBlock Classes="label" Text="{x:Static app:SetupStrings.LastGroupLabel}" />
+      <TextBox Name="LastGroupBox" Classes="highlight" Width="420" HorizontalAlignment="Left" MaxLength="4" LetterSpacing="1.28" Text="{Binding LastGroup}" PlaceholderText="{x:Static app:SetupStrings.LastGroupPlaceholder}" c:AutoFocus.IsEnabled="True" AutomationProperties.Name="{x:Static app:SetupStrings.LastGroupLabel}" />
+    </StackPanel>
+  </StackPanel>
+</UserControl>

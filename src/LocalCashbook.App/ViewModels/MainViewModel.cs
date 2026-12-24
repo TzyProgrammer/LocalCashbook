@@ -1,7 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LocalCashbook.Core.Contracts;
-using LocalCashbook.Core.Storage;
+using LocalCashbook.Core.Rules;
 
 namespace LocalCashbook.App.ViewModels;
 
@@ -11,24 +11,21 @@ namespace LocalCashbook.App.ViewModels;
 /// </summary>
 public sealed partial class MainViewModel : ObservableObject
 {
-    private readonly IVault _vault;
-    private readonly ILedger _ledger;
-    private readonly ICatalog _catalog;
-    private readonly IInsights _insights;
-    private readonly DataFolder _folder;
-    private readonly TimeProvider _time;
+    private readonly Services _services;
+    private readonly AutoLock _autoLock;
+    private readonly IFiles _files;
+    private readonly string _dataPath;
 
-    public MainViewModel(IVault vault, ILedger ledger, ICatalog catalog, IInsights insights, DataFolder folder, TimeProvider time)
+    public MainViewModel(Services services, AutoLock autoLock, IFiles files, string dataPath)
     {
-        ArgumentNullException.ThrowIfNull(vault);
-        _vault = vault;
-        _ledger = ledger;
-        _catalog = catalog;
-        _insights = insights;
-        _folder = folder;
-        _time = time;
+        ArgumentNullException.ThrowIfNull(services);
+        _services = services;
+        _autoLock = autoLock;
+        _files = files;
+        _dataPath = dataPath;
         Screen = CreateScreen();
-        vault.StateChanged += (_, _) => Screen = CreateScreen();
+        services.Vault.StateChanged += (_, _) => Screen = CreateScreen();
+        services.Backups.Restored += (_, backup) => Shell?.Announce(RestoreStrings.Restored(backup, services.Time.Today()));
     }
 
     [ObservableProperty]
@@ -39,13 +36,25 @@ public sealed partial class MainViewModel : ObservableObject
     public ShellViewModel? Shell => Screen as ShellViewModel;
 
     [RelayCommand]
-    private void Lock() => _vault.Lock();
+    private void Lock() => _services.Vault.Lock();
 
-    private ObservableObject CreateScreen() => _vault.State switch
+    /// <summary>For a new computer, and for a ledger that cannot be opened any more.</summary>
+    [RelayCommand(AllowConcurrentExecutions = true)]
+    private async Task RestoreAsync()
     {
-        VaultState.New => new SetupViewModel(_vault),
-        VaultState.Locked => new LockViewModel(_vault, _time),
-        VaultState.Unlocked => new ShellViewModel(_ledger, _catalog, _insights, _time, LockCommand),
-        _ => new UnreadableViewModel(_folder.Path),
+        var question = new RestoreViewModel(_services.Backups, _files, _services.Time, replacesCurrent: false);
+        Screen = new RestoreScreenViewModel(question);
+        if (!await question.Answer)
+        {
+            Screen = CreateScreen();
+        }
+    }
+
+    private ObservableObject CreateScreen() => _services.Vault.State switch
+    {
+        VaultState.New => new SetupViewModel(_services.Vault, RestoreCommand),
+        VaultState.Locked => new LockViewModel(_services.Vault, _services.Time, RestoreCommand),
+        VaultState.Unlocked => new ShellViewModel(_services, _autoLock, _files, _dataPath, LockCommand),
+        _ => new UnreadableViewModel(_dataPath, _files, RestoreCommand),
     };
 }

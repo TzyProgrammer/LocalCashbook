@@ -22,7 +22,7 @@ public class FirstRunTests
 
         var recoveryKey = Assert.IsType<RecoveryKeyStepViewModel>(Setup(app).Current);
         app.Photograph("2-kunci-pemulihan");
-        app.Type(recoveryKey.Groups[^1].ToLowerInvariant());
+        app.Type(recoveryKey.Key.Groups[^1].ToLowerInvariant());
         app.Press(Key.Enter);
 
         // Enter goes from one balance to the next, and an empty one counts as zero.
@@ -72,7 +72,7 @@ public class FirstRunTests
         password.Repeat = password.Password;
         Setup(app).NextCommand.Execute(null);
         app.Update();
-        var firstKey = Assert.IsType<RecoveryKeyStepViewModel>(Setup(app).Current).RecoveryKey;
+        var firstKey = Assert.IsType<RecoveryKeyStepViewModel>(Setup(app).Current).Key.Text;
 
         app.Type("ZZZZ");
         app.Press(Key.Enter);
@@ -81,7 +81,7 @@ public class FirstRunTests
         // Going back and forth keeps the key that may already be on paper.
         Setup(app).BackCommand.Execute(null);
         Setup(app).NextCommand.Execute(null);
-        Assert.Equal(firstKey, Assert.IsType<RecoveryKeyStepViewModel>(Setup(app).Current).RecoveryKey);
+        Assert.Equal(firstKey, Assert.IsType<RecoveryKeyStepViewModel>(Setup(app).Current).Key.Text);
         Assert.Equal(VaultState.New, app.Vault.State);
     }
 
@@ -135,7 +135,7 @@ public class FirstRunTests
         password.Password = password.Repeat = RunningApp.Password;
         Setup(app).NextCommand.Execute(null);
         var recoveryKey = Assert.IsType<RecoveryKeyStepViewModel>(Setup(app).Current);
-        recoveryKey.LastGroup = recoveryKey.Groups[^1];
+        recoveryKey.Key.LastGroup = recoveryKey.Key.Groups[^1];
         Setup(app).NextCommand.Execute(null);
         app.Update();
         return Assert.IsType<WalletsStepViewModel>(Setup(app).Current);

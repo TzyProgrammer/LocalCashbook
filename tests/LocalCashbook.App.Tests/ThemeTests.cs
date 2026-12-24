@@ -18,6 +18,7 @@ public class ThemeTests
         ("Ink", "Highlight"), ("Blue", "Highlight"), ("Red", "Highlight"), ("HighlightInk", "Highlight"), ("HighlightMutedInk", "Highlight"),
         ("SpineText", "Spine"), ("#FFFFFF", "Spine"), ("#FFFFFF", "SpineStep"),
         ("#FFFFFF", "Primary"), ("#FFFFFF", "PrimaryHover"), ("Page", "MutedInk"),
+        ("Ink", "Desk"), ("MutedInk", "Desk"),
 
         // Charts: the explanation of a bar, and the bars themselves.
         ("Page", "Ink"), ("BlueFill", "Page"), ("RedFill", "Page"), ("BlueFill", "Hover"), ("RedFill", "Hover"),

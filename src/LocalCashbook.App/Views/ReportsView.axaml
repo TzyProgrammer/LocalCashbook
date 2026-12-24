@@ -1,0 +1,69 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="using:LocalCashbook.App"
+             xmlns:c="using:LocalCashbook.App.Controls"
+             xmlns:v="using:LocalCashbook.App.Views"
+             xmlns:vm="using:LocalCashbook.App.ViewModels"
+             x:Class="LocalCashbook.App.Views.ReportsView"
+             x:DataType="vm:ReportsViewModel">
+  <Grid RowDefinitions="44,12,*" ColumnDefinitions="320,28,*">
+    <TextBlock Classes="title" Text="{x:Static app:ShellStrings.Reports}" VerticalAlignment="Center" />
+
+    <ScrollViewer Grid.Row="2" Classes="form">
+      <StackPanel Spacing="20">
+        <StackPanel Spacing="6">
+          <TextBlock Classes="label" Text="{x:Static app:PeriodStrings.Mode}" />
+          <ComboBox Classes="filter" HorizontalAlignment="Stretch" ItemsSource="{x:Static vm:PeriodMode.Choices}" SelectedItem="{Binding Period.Mode}" DisplayMemberBinding="{Binding Text}" AutomationProperties.Name="{x:Static app:PeriodStrings.Mode}" />
+        </StackPanel>
+        <StackPanel Spacing="6">
+          <TextBlock Classes="label" Text="{Binding PeriodLabel}" />
+          <v:PeriodPicker DataContext="{Binding Period}" />
+          <TextBlock Classes="error" TextWrapping="Wrap" Text="{Binding Period.Problem}" IsVisible="{Binding Period.Problem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" AutomationProperties.LiveSetting="Polite" />
+        </StackPanel>
+        <StackPanel Spacing="8">
+          <TextBlock Classes="label" Text="{x:Static app:ReportStrings.Kind}" />
+          <RadioButton Classes="card" GroupName="Kind" IsChecked="{Binding IsWord}" AutomationProperties.Name="{x:Static app:ReportStrings.Word}">
+            <StackPanel>
+              <TextBlock FontWeight="Bold" Text="{x:Static app:ReportStrings.Word}" />
+              <TextBlock Classes="muted" TextWrapping="Wrap" Text="{x:Static app:ReportStrings.WordText}" />
+            </StackPanel>
+          </RadioButton>
+          <RadioButton Classes="card" GroupName="Kind" IsChecked="{Binding IsExcel}" AutomationProperties.Name="{x:Static app:ReportStrings.Excel}">
+            <StackPanel>
+              <TextBlock FontWeight="Bold" Text="{x:Static app:ReportStrings.Excel}" />
+              <TextBlock Classes="muted" TextWrapping="Wrap" Text="{x:Static app:ReportStrings.ExcelText}" />
+            </StackPanel>
+          </RadioButton>
+        </StackPanel>
+        <Border BorderBrush="{DynamicResource Rule}" BorderThickness="0,1,0,0" Padding="0,16,0,0">
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+            <c:Icon Foreground="{DynamicResource Red}" VerticalAlignment="Top" Margin="0,1,0,0" Data="{x:Static c:Icons.Warning}" />
+            <TextBlock Grid.Column="1" TextWrapping="Wrap" LineHeight="20" Text="{x:Static app:ReportStrings.NotEncrypted}" />
+          </Grid>
+        </Border>
+        <Button Classes="large primary" HorizontalAlignment="Stretch" Content="{Binding SaveText}" Command="{Binding SaveCommand}" />
+        <StackPanel>
+          <TextBlock Classes.error="{Binding IsProblem}" FontWeight="Medium" LineHeight="20" TextWrapping="Wrap" Text="{Binding Message}" AutomationProperties.LiveSetting="Polite" />
+          <Button Classes="link" Content="{x:Static app:ReportStrings.Open}" Command="{Binding OpenCommand}" IsVisible="{Binding HasSaved}" />
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+
+    <!-- What is going to be in the file. Paper is always white, whatever the colours of the application are. -->
+    <Border Grid.Row="2" Grid.Column="2" Background="{DynamicResource Desk}">
+      <ScrollViewer Name="PreviewScroller" Classes="page" Margin="0" Padding="24" AutomationProperties.Name="{x:Static app:ReportStrings.Preview}">
+        <Panel IsVisible="{Binding Preview, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <ThemeVariantScope RequestedThemeVariant="Light" IsVisible="{Binding IsWord}">
+            <v:WordPreview DataContext="{Binding Preview}" />
+          </ThemeVariantScope>
+          <StackPanel Spacing="12" IsVisible="{Binding IsExcel}">
+            <ThemeVariantScope RequestedThemeVariant="Light">
+              <v:ExcelPreview />
+            </ThemeVariantScope>
+            <TextBlock Classes="muted" TextWrapping="Wrap" Text="{Binding Preview.SheetNote}" />
+          </StackPanel>
+        </Panel>
+      </ScrollViewer>
+    </Border>
+  </Grid>
+</UserControl>

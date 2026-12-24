@@ -5,7 +5,7 @@
              xmlns:vm="using:LocalCashbook.App.ViewModels"
              x:Class="LocalCashbook.App.Views.PeriodPicker"
              x:DataType="vm:PeriodViewModel">
-  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+  <Panel>
     <StackPanel Orientation="Horizontal" Spacing="2" IsVisible="{Binding !IsRange}">
       <Button Classes="icon page" Command="{Binding PreviousCommand}" ToolTip.Tip="{x:Static app:PeriodStrings.Previous}" AutomationProperties.Name="{x:Static app:PeriodStrings.Previous}">
         <c:Icon Data="{x:Static c:Icons.Previous}" />
@@ -20,6 +20,5 @@
       <TextBlock Classes="muted" Text="{x:Static app:PeriodStrings.Until}" VerticalAlignment="Center" />
       <TextBox Name="ToBox" Classes="field" Width="124" MaxLength="20" c:SelectOnClick.IsEnabled="True" Text="{Binding ToInput}" AutomationProperties.Name="{x:Static app:PeriodStrings.To}" />
     </StackPanel>
-    <ComboBox Grid.Column="1" Classes="filter" MinWidth="148" ItemsSource="{x:Static vm:PeriodMode.Choices}" SelectedItem="{Binding Mode}" DisplayMemberBinding="{Binding Text}" AutomationProperties.Name="{x:Static app:PeriodStrings.Mode}" />
-  </Grid>
+  </Panel>
 </UserControl>

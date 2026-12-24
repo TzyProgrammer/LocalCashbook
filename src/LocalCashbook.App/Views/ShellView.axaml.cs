@@ -28,6 +28,15 @@ public sealed partial class ShellView : UserControl
         };
     }
 
+    protected override async void OnLoaded(RoutedEventArgs e)
+    {
+        base.OnLoaded(e);
+        if (DataContext is ShellViewModel shell)
+        {
+            await shell.LoadAsync();
+        }
+    }
+
     // Works from anywhere, also from the menu, because there may be nothing else on the page that takes the keyboard.
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {

@@ -584,6 +584,224 @@
     <Setter Property="Margin" Value="0" />
   </Style>
 
+  <!-- A choice between large blocks, with a circle in front -->
+  <Style Selector="RadioButton.card">
+    <Setter Property="Padding" Value="14,12" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+    <Setter Property="Background" Value="{DynamicResource Page}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Edge}" />
+    <Setter Property="BorderThickness" Value="1.5" />
+    <Setter Property="ClipToBounds" Value="False" />
+    <Setter Property="FocusAdorner">
+      <FocusAdornerTemplate>
+        <Border Margin="-4" BorderBrush="{DynamicResource Blue}" BorderThickness="2" CornerRadius="9" />
+      </FocusAdornerTemplate>
+    </Setter>
+    <Setter Property="Template">
+      <ControlTemplate TargetType="RadioButton">
+        <Border Padding="{TemplateBinding Padding}" CornerRadius="{TemplateBinding CornerRadius}" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+          <Grid ColumnDefinitions="18,*" ColumnSpacing="12">
+            <Ellipse Name="Circle" Width="18" Height="18" Margin="0,1,0,0" VerticalAlignment="Top" Fill="{DynamicResource Page}" Stroke="{DynamicResource SwitchOff}" StrokeThickness="1.5" />
+            <Ellipse Name="Dot" Width="8" Height="8" Margin="5,6,5,0" VerticalAlignment="Top" Fill="White" IsVisible="False" />
+            <ContentPresenter Name="PART_ContentPresenter" Grid.Column="1" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" />
+          </Grid>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="RadioButton.card:pointerover">
+    <Setter Property="Background" Value="{DynamicResource Hover}" />
+  </Style>
+  <Style Selector="RadioButton.card:checked">
+    <Setter Property="Background" Value="{DynamicResource Selection}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Primary}" />
+  </Style>
+  <Style Selector="RadioButton.card:checked /template/ Ellipse#Circle">
+    <Setter Property="Fill" Value="{DynamicResource Primary}" />
+    <Setter Property="Stroke" Value="{DynamicResource Primary}" />
+  </Style>
+  <Style Selector="RadioButton.card:checked /template/ Ellipse#Dot">
+    <Setter Property="IsVisible" Value="True" />
+  </Style>
+
+  <!-- On or off, with the word next to it -->
+  <Style Selector="ToggleButton.switch">
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="FontWeight" Value="Normal" />
+    <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Template">
+      <ControlTemplate TargetType="ToggleButton">
+        <StackPanel Orientation="Horizontal" Spacing="10" Background="{TemplateBinding Background}">
+          <Border Name="Track" Width="44" Height="24" CornerRadius="12" VerticalAlignment="Center" Background="{DynamicResource SwitchOff}">
+            <Ellipse Name="Knob" Width="18" Height="18" Margin="3,0" HorizontalAlignment="Left" VerticalAlignment="Center" Fill="White" />
+          </Border>
+          <ContentPresenter Name="State" MinWidth="44" VerticalContentAlignment="Center" Foreground="{TemplateBinding Foreground}" Content="{TemplateBinding Content}" />
+        </StackPanel>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="ToggleButton.switch:checked /template/ Border#Track">
+    <Setter Property="Background" Value="{DynamicResource Primary}" />
+  </Style>
+  <Style Selector="ToggleButton.switch:checked /template/ Ellipse#Knob">
+    <Setter Property="HorizontalAlignment" Value="Right" />
+  </Style>
+
+  <!-- A list to choose one thing from, in a question -->
+  <Style Selector="ListBox.choices">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="CornerRadius" Value="0" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Rule}" />
+    <Setter Property="BorderThickness" Value="0,1,0,0" />
+  </Style>
+  <Style Selector="ListBox.choices ListBoxItem">
+    <Setter Property="Height" Value="44" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="Padding" Value="12,0" />
+    <Setter Property="CornerRadius" Value="0" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Rule}" />
+    <Setter Property="BorderThickness" Value="0,0,0,1" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="FocusAdorner">
+      <FocusAdornerTemplate>
+        <Border BorderBrush="{DynamicResource Blue}" BorderThickness="2" />
+      </FocusAdornerTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="ListBox.choices ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+  </Style>
+  <Style Selector="ListBox.choices ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource Hover}" />
+  </Style>
+  <Style Selector="ListBox.choices ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource Selection}" />
+  </Style>
+
+  <!-- One setting, with what changes it on the right -->
+  <Style Selector="Border.setting">
+    <Setter Property="MinHeight" Value="65" />
+    <Setter Property="Padding" Value="0,10" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Rule}" />
+    <Setter Property="BorderThickness" Value="0,0,0,1" />
+  </Style>
+  <Style Selector="Border.setting StackPanel">
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Margin" Value="0,0,32,0" />
+  </Style>
+  <Style Selector="Border.setting TextBlock.muted">
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+
+  <!-- Something to know, above the page -->
+  <Style Selector="Border.notice">
+    <Setter Property="Margin" Value="0,0,0,16" />
+    <Setter Property="Padding" Value="16,4,4,4" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="Background" Value="{DynamicResource Selection}" />
+  </Style>
+
+  <!-- A report for Word: a sheet of paper on the desk -->
+  <Style Selector="Border.paper">
+    <Setter Property="MaxWidth" Value="600" />
+    <Setter Property="Padding" Value="40,36" />
+    <Setter Property="Background" Value="{DynamicResource Page}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Rule}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="TextElement.FontSize" Value="12" />
+    <Setter Property="TextElement.Foreground" Value="{DynamicResource Ink}" />
+  </Style>
+  <Style Selector="TextBlock.paper">
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="Margin" Value="0,22,0,2" />
+  </Style>
+  <Style Selector="Border.paper StackPanel.table">
+    <Setter Property="TextElement.FontSize" Value="12" />
+  </Style>
+  <Style Selector="Border.paper Border.header, Border.paper Border.line">
+    <Setter Property="Height" Value="28" />
+  </Style>
+  <Style Selector="Border.paper Border.total">
+    <Setter Property="Height" Value="36" />
+  </Style>
+  <Style Selector="Border.paper Border.header TextBlock, Border.paper Border.line TextBlock.text, Border.paper Border.total TextBlock">
+    <Setter Property="Margin" Value="6,0" />
+  </Style>
+
+  <!-- A report for Excel: cells with a line around them, and the names of the sheets below -->
+  <Style Selector="Border.sheet">
+    <Setter Property="Height" Value="28" />
+    <Setter Property="HorizontalAlignment" Value="Left" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Rule}" />
+    <Setter Property="BorderThickness" Value="0,0,1,1" />
+  </Style>
+  <Style Selector="Border.sheet.rest">
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+  </Style>
+  <Style Selector="Border.sheet TextBlock">
+    <Setter Property="Margin" Value="8,0" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+  </Style>
+  <Style Selector="Border.sheet TextBlock.strong">
+    <Setter Property="FontWeight" Value="Bold" />
+  </Style>
+  <Style Selector="Border.letters">
+    <Setter Property="Background" Value="{DynamicResource Desk}" />
+  </Style>
+  <Style Selector="Border.letters TextBlock">
+    <Setter Property="HorizontalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="ListBox.tabs">
+    <Setter Property="Background" Value="{DynamicResource Desk}" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="CornerRadius" Value="0" />
+    <Setter Property="ItemsPanel">
+      <ItemsPanelTemplate>
+        <StackPanel Orientation="Horizontal" />
+      </ItemsPanelTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="ListBox.tabs ListBoxItem">
+    <Setter Property="Height" Value="40" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="Padding" Value="16,0" />
+    <Setter Property="CornerRadius" Value="0" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0,3,0,0" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="FocusAdorner">
+      <FocusAdornerTemplate>
+        <Border Margin="3" BorderBrush="{DynamicResource Blue}" BorderThickness="2" CornerRadius="4" />
+      </FocusAdornerTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="ListBox.tabs ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource MutedInk}" />
+  </Style>
+  <Style Selector="ListBox.tabs ListBoxItem:selected">
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Blue}" />
+  </Style>
+  <Style Selector="ListBox.tabs ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource Page}" />
+    <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+  </Style>
+
+  <!-- Fields next to each other with what they change. There is room around them for the ring of the keyboard. -->
+  <Style Selector="ScrollViewer.form">
+    <Setter Property="Margin" Value="-6,-6,-16,0" />
+    <Setter Property="Padding" Value="6,6,16,6" />
+  </Style>
+
   <!-- A page that is longer than the window. The scroll bar gets the space next to the page. -->
   <Style Selector="ScrollViewer.page">
     <Setter Property="Margin" Value="0,0,-28,-28" />

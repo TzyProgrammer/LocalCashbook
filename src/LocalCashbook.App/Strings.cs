@@ -1,5 +1,6 @@
 using System.Globalization;
 using LocalCashbook.Core.Contracts;
+using LocalCashbook.Core.Reporting;
 using LocalCashbook.Core.Rules;
 using LocalCashbook.Core.Storage;
 
@@ -20,6 +21,8 @@ internal static class CommonStrings
     public const string Cut = "Potong";
     public const string Copy = "Salin";
     public const string Paste = "Tempel";
+    public const string Copied = "Tersalin";
+    public const string CopyFailed = "Belum tersalin, coba lagi";
 
     public const string AlreadyOpenTitle = "LocalCashbook sudah terbuka";
     public const string AlreadyOpenText = "Lanjutkan di jendela yang sudah ada. Aplikasi hanya bisa dibuka satu kali supaya data tidak ditulis dari dua tempat.";
@@ -30,7 +33,7 @@ internal static class CommonStrings
     public static string Crash(string logPath) =>
         $"Terjadi kesalahan, jadi aplikasi ditutup. Transaksi yang sudah tersimpan tetap aman.\n\nCatatan kesalahannya ada di:\n{logPath}";
 
-    public static string Rupiah(long amount) => $"Rp{AmountText.Format(amount)}";
+    public static string Rupiah(long amount) => AmountText.Rupiah(amount);
 
     public static string WalletKind(WalletKind kind) => kind switch
     {
@@ -50,8 +53,6 @@ internal static class SetupStrings
 
     public const string RecoveryTitle = "Catat kunci pemulihan";
     public const string RecoveryText = "Kunci ini satu-satunya jalan masuk kalau kamu lupa kata sandi, dan hanya ditampilkan sekali. Tulis di kertas atau simpan di pengelola kata sandi, bukan di laptop ini.";
-    public const string Copied = "Tersalin";
-    public const string CopyFailed = "Belum tersalin, coba lagi";
     public const string LastGroupLabel = "Ketik kelompok terakhir untuk memastikan sudah tercatat";
     public const string LastGroupPlaceholder = "4 karakter";
     public const string LastGroupWrong = "Belum cocok. Ketik empat karakter dari kelompok terakhir.";
@@ -69,6 +70,7 @@ internal static class SetupStrings
     public const string WalletNameMissing = "Ada dompet yang belum punya nama.";
     public const string Start = "Mulai mencatat";
     public const string Working = "Menyiapkan buku kas...";
+    public const string Restore = "Sudah punya backup? Pulihkan datanya";
     public const string CreateFailed = "Buku kas belum bisa dibuat karena datanya gagal ditulis. Periksa sisa ruang di laptop, lalu coba lagi.";
 
     public static string WalletNameTwice(string name) => $"Ada dua dompet bernama {name}. Beri nama yang berbeda.";
@@ -89,6 +91,7 @@ internal static class LockStrings
     public const string Open = "Buka buku kas";
     public const string UseRecoveryKey = "Lupa kata sandi? Pakai kunci pemulihan";
     public const string UsePassword = "Kembali memakai kata sandi";
+    public const string AutoLockHint = "Aplikasi terkunci sendiri kalau sedang tidak dipakai.";
 
     public const string RecoveryKey = "Kunci pemulihan";
     public const string RecoveryKeyPlaceholder = "Enam kelompok berisi 4 karakter";
@@ -109,11 +112,9 @@ internal static class LockStrings
     public const string UnreadableTitle = "File data tidak lengkap";
     public const string UnreadableText = "Aplikasi menemukan data LocalCashbook di laptop ini, tetapi ada file yang hilang atau rusak. Jangan hapus isi folder ini, karena datanya mungkin masih bisa diselamatkan.";
     public const string OpenFolder = "Buka folder data";
+    public const string Restore = "Pulihkan dari backup";
 
     public static string BookOf(int year) => string.Create(CultureInfo.InvariantCulture, $"Buku kas tahun {year}");
-
-    public static string AutoLockHint(TimeSpan delay) =>
-        string.Create(CultureInfo.InvariantCulture, $"Terkunci otomatis setelah {delay.TotalMinutes:0} menit tidak dipakai.");
 
     public static string Paused(TimeSpan left) => string.Create(
         CultureInfo.InvariantCulture,
@@ -130,7 +131,154 @@ internal static class ShellStrings
     public const string Settings = "Pengaturan";
     public const string LockNow = "Kunci sekarang";
 
-    public const string ComingSoon = "Layar ini dibuat di tahap berikutnya.";
+    public const string Later = "Nanti";
+    public const string BackupFailed = "Backup otomatis gagal dibuat. Periksa sisa ruang di laptop, lalu kunci dan buka lagi aplikasinya.";
+    public const string NeverCopied = "Backup-mu belum pernah disalin ke luar laptop. Kalau laptopnya rusak, catatannya ikut hilang.";
+    public const string CopyDue = "Sudah seminggu sejak backup terakhir disalin ke luar laptop.";
+}
+
+internal static class FileStrings
+{
+    public const string Word = "Dokumen Word";
+    public const string Excel = "Buku kerja Excel";
+    public const string Backup = "Backup LocalCashbook";
+}
+
+internal static class ReportStrings
+{
+    public const string Kind = "Jenis file";
+    public const string Word = "Word";
+    public const string WordText = "Dokumen A4 yang siap dibaca atau dicetak";
+    public const string Excel = "Excel";
+    public const string ExcelText = "Tiga lembar yang bisa dihitung ulang";
+    public const string NotEncrypted = "File laporan tidak terenkripsi. Siapa pun yang memegang filenya bisa membaca isinya.";
+    public const string SaveWord = "Simpan laporan Word";
+    public const string SaveExcel = "Simpan laporan Excel";
+    public const string Saving = "Menyimpan laporan...";
+    public const string Open = "Buka file";
+    public const string NotWritten = "Laporan belum tersimpan karena filenya gagal ditulis. Periksa sisa ruang dan izin folder itu, atau pilih folder lain.";
+
+    public const string Months = "Masuk dan keluar per bulan, dalam juta";
+    public const string MonthsKey = "Batang biru untuk masuk, batang merah untuk keluar.";
+
+    public const string Preview = "Pratinjau laporan";
+    public const string Sheets = "Lembar";
+
+    public static string Saved(string file, string folder) => $"Tersimpan sebagai {file} di folder {folder}.";
+
+    public static string InUse(string file) => $"{file} sedang terbuka di program lain. Tutup dulu di sana, lalu simpan lagi.";
+
+    public static string SheetNote(int transactions) =>
+        $"Lembar {ReportText.Details} memuat {LedgerStrings.Count(transactions)}. Nominalnya tersimpan sebagai angka, jadi bisa dihitung ulang di Excel.";
+}
+
+internal static class SettingsStrings
+{
+    public const string Security = "Keamanan";
+    public const string Password = "Kata sandi";
+    public const string PasswordText = "Dipakai untuk membuka aplikasi dan mengenkripsi data.";
+    public const string ChangePassword = "Ganti kata sandi";
+    public const string AutoLock = "Kunci otomatis";
+    public const string AutoLockText = "Aplikasi terkunci sendiri saat tidak dipakai atau saat laptop tidur.";
+    public const string RecoveryKey = "Kunci pemulihan";
+    public const string RenewRecoveryKey = "Buat kunci baru";
+
+    public const string Backup = "Backup";
+    public const string Automatic = "Backup otomatis";
+    public const string Restore = "Pulihkan data";
+    public const string Elsewhere = "Salinan di luar laptop";
+    public const string CopyNow = "Salin sekarang";
+    public const string Reminder = "Pengingat mingguan";
+    public const string ReminderText = "Mengingatkan setiap minggu untuk menyalin backup ke luar laptop.";
+    public const string On = "Aktif";
+    public const string Off = "Mati";
+
+    public const string PasswordChanged = "Kata sandi sudah diganti. Backup yang lama tetap dibuka dengan kata sandi lama.";
+    public const string RecoveryKeyRenewed = "Kunci pemulihan baru sudah berlaku. Kunci lama hanya masih berguna untuk backup yang lama.";
+    public const string CopyFailed = "Salinan belum dibuat karena filenya gagal ditulis. Periksa flashdisk atau foldernya, lalu coba lagi.";
+
+    private const string CopyAdvice = "Simpan di flashdisk atau hard disk eksternal supaya data aman kalau laptop rusak.";
+
+    public static string LocksAfter(int minutes) => $"Setelah {AmountText.Format(minutes)} menit";
+
+    public static string RecoveryKeyText(DateOnly? madeOn)
+    {
+        const string warning = "Kunci lama tidak berlaku lagi setelah kamu membuat yang baru.";
+        return madeOn is { } date ? $"Dibuat {DateText.Full(date)}. {warning}" : warning;
+    }
+
+    public static string AutomaticText(DateTimeOffset? newest, DateOnly today)
+    {
+        const string kept = "Tujuh salinan terakhir disimpan di laptop ini.";
+        return newest is { } moment ? $"Terakhir {DateText.Moment(moment, today)}. {kept}" : $"Dibuat setiap kali aplikasi terkunci atau ditutup. {kept}";
+    }
+
+    public static string ElsewhereText(DateTimeOffset? copiedAt, DateOnly today) =>
+        copiedAt is { } moment ? $"Terakhir disalin {DateText.Moment(moment, today)}. {CopyAdvice}" : $"Belum pernah disalin. {CopyAdvice}";
+
+    public static string Copied(string folder) => $"Salinan tersimpan di {folder}.";
+
+    public static string CopiedToSameDrive(string folder) =>
+        $"Salinan tersimpan di {folder}. Drive-nya sama dengan data aslinya, jadi salin juga ke flashdisk supaya aman kalau laptop rusak.";
+}
+
+internal static class PasswordStrings
+{
+    public const string Title = SettingsStrings.ChangePassword;
+    public const string Current = "Kata sandi sekarang";
+    public const string Save = "Ganti";
+    public const string CurrentMissing = "Ketik kata sandi yang sekarang dulu.";
+    public const string CurrentWrong = "Kata sandi yang sekarang salah. Periksa Caps Lock, lalu coba lagi.";
+    public const string SameAsBefore = "Kata sandi barunya masih sama dengan yang lama.";
+}
+
+internal static class RecoveryKeyStrings
+{
+    public const string Title = "Buat kunci pemulihan baru";
+    public const string Text = "Tulis kunci ini di kertas atau simpan di pengelola kata sandi, bukan di laptop ini. Kunci lama tetap berlaku sampai kamu menekan Pakai kunci ini.";
+    public const string Save = "Pakai kunci ini";
+    public const string PasswordMissing = "Ketik kata sandimu untuk memastikan ini memang kamu.";
+    public const string PasswordWrong = "Kata sandi salah. Periksa Caps Lock, lalu coba lagi.";
+}
+
+internal static class RestoreStrings
+{
+    public const string Title = "Pulihkan data dari backup";
+    public const string Text = "Transaksi, dompet, pengaturan, dan kata sandi kembali seperti saat backup itu dibuat.";
+    public const string ReplacesCurrent = "Data yang sekarang disimpan dulu sebagai backup, jadi bisa dikembalikan lagi.";
+    public const string List = "Daftar backup";
+    public const string Nothing = "Belum ada backup otomatis di laptop ini. Pilih file backup dari flashdisk atau tempat lain.";
+    public const string ChooseFile = "Pilih file lain";
+    public const string ChooseFirstFile = "Pilih file backup";
+    public const string Secret = "Kata sandi saat backup itu dibuat";
+    public const string SecretHint = "Kalau lupa, kunci pemulihan dari waktu itu juga bisa dipakai.";
+    public const string Restore = "Pulihkan";
+    public const string Restoring = "Memulihkan...";
+
+    public const string NotChosen = "Pilih backup-nya dulu.";
+    public const string SecretMissing = "Ketik kata sandinya dulu.";
+    public const string WrongSecret = "Kata sandi ini tidak cocok. Pakai kata sandi atau kunci pemulihan yang berlaku saat backup itu dibuat.";
+    public const string Damaged = "Backup ini rusak, jadi tidak ada yang diubah. Pilih backup lain.";
+    public const string NewerVersion = "Backup ini dibuat oleh LocalCashbook versi yang lebih baru. Pasang versi terbaru untuk memulihkannya.";
+    public const string Failed = "Backup belum dipulihkan karena filenya gagal dibaca atau ditulis. Periksa sisa ruang di laptop, lalu coba lagi.";
+
+    public static string NotABackup(string file) => $"{file} bukan backup LocalCashbook, atau isinya rusak. Pilih file lain.";
+
+    /// <summary>Hari ini, pukul 20.15, or 17 Maret, pukul 21.02 (sebelum dipulihkan), or salinan.lcbackup.</summary>
+    public static string Describe(BackupInfo backup, DateOnly today)
+    {
+        var moment = DateText.Moment(backup.CreatedAt, today);
+        return backup.Kind switch
+        {
+            BackupKind.Copy => $"{Path.GetFileName(backup.Path)}, {moment}",
+            BackupKind.Replaced => $"{Capitalize(moment)} (sebelum dipulihkan)",
+            _ => Capitalize(moment),
+        };
+    }
+
+    public static string Restored(BackupInfo backup, DateOnly today) => $"Data sudah kembali seperti backup {DateText.Moment(backup.CreatedAt, today)}.";
+
+    private static string Capitalize(string text) => char.ToUpperInvariant(text[0]) + text[1..];
 }
 
 internal static class PeriodStrings
@@ -141,6 +289,9 @@ internal static class PeriodStrings
     public const string AnyRange = "Rentang bebas";
     public const string Previous = "Periode sebelumnya";
     public const string Next = "Periode berikutnya";
+    public const string Month = "Bulan";
+    public const string Year = "Tahun";
+    public const string Dates = "Tanggal";
     public const string From = "Dari tanggal";
     public const string To = "Sampai tanggal";
     public const string Until = "sampai";
@@ -176,8 +327,6 @@ internal static class DashboardStrings
     public const string New = "baru";
 
     public const string Months = "Per bulan, dalam juta";
-    public const string FiveLargest = "Lima pengeluaran terbesar";
-    public const string Largest = "Pengeluaran terbesar";
     public const string Note = "Catatan";
     public const string Date = "Tanggal";
 
@@ -209,25 +358,11 @@ internal static class DashboardStrings
 
     /// <summary>Dibanding 1 sampai 18 Februari, masuk naik 17,0% (Rp850.000) dan keluar sama.</summary>
     public static string Compared(string earlier, Totals now, Totals before) =>
-        $"{ComparedTo(earlier)}, masuk {Change(now.Income, before.Income)} dan keluar {Change(now.Expense, before.Expense)}.";
+        $"{ComparedTo(earlier)}, masuk {ReportText.Change(now.Income, before.Income)} dan keluar {ReportText.Change(now.Expense, before.Expense)}.";
 
     public static string NothingToCompare(string earlier) => $"Belum ada catatan {earlier} untuk dibandingkan.";
 
     public static string ChartDescription(string title, string details) => $"Grafik: {title}. {details}";
-
-    private static string Change(long now, long before)
-    {
-        if (now == before)
-        {
-            return Same;
-        }
-
-        var difference = Math.Abs(now - before);
-        var direction = now > before ? "naik" : "turun";
-        return before == 0
-            ? $"{direction} {CommonStrings.Rupiah(difference)}"
-            : $"{direction} {AmountText.Percent((decimal)difference / before)} ({CommonStrings.Rupiah(difference)})";
-    }
 }
 
 internal static class CatalogStrings

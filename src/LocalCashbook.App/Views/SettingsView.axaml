@@ -1,0 +1,83 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="using:LocalCashbook.App"
+             xmlns:vm="using:LocalCashbook.App.ViewModels"
+             x:Class="LocalCashbook.App.Views.SettingsView"
+             x:DataType="vm:SettingsViewModel">
+  <Grid RowDefinitions="44,*">
+    <DockPanel>
+      <TextBlock Classes="title" Text="{x:Static app:ShellStrings.Settings}" VerticalAlignment="Center" />
+      <TextBlock Classes="message" Classes.error="{Binding IsProblem}" Margin="24,0,0,0" Text="{Binding Message}" AutomationProperties.LiveSetting="Polite" />
+    </DockPanel>
+
+    <ScrollViewer Grid.Row="1" Classes="page">
+      <StackPanel Spacing="26" Margin="0,22,0,0" IsVisible="{Binding IsLoaded}">
+        <Border Classes="section">
+          <StackPanel>
+            <TextBlock Classes="heading" Text="{x:Static app:SettingsStrings.Security}" />
+            <Border Classes="setting">
+              <DockPanel>
+                <Button DockPanel.Dock="Right" Content="{x:Static app:SettingsStrings.ChangePassword}" Command="{Binding ChangePasswordCommand}" />
+                <StackPanel>
+                  <TextBlock Classes="label" Text="{x:Static app:SettingsStrings.Password}" />
+                  <TextBlock Classes="muted" Text="{x:Static app:SettingsStrings.PasswordText}" />
+                </StackPanel>
+              </DockPanel>
+            </Border>
+            <Border Classes="setting">
+              <DockPanel>
+                <ComboBox DockPanel.Dock="Right" Classes="filter" MinWidth="172" ItemsSource="{x:Static vm:AutoLockOption.Choices}" SelectedItem="{Binding AutoLock}" DisplayMemberBinding="{Binding Text}" AutomationProperties.Name="{x:Static app:SettingsStrings.AutoLock}" />
+                <StackPanel>
+                  <TextBlock Classes="label" Text="{x:Static app:SettingsStrings.AutoLock}" />
+                  <TextBlock Classes="muted" Text="{x:Static app:SettingsStrings.AutoLockText}" />
+                </StackPanel>
+              </DockPanel>
+            </Border>
+            <Border Classes="setting">
+              <DockPanel>
+                <Button DockPanel.Dock="Right" Content="{x:Static app:SettingsStrings.RenewRecoveryKey}" Command="{Binding RenewRecoveryKeyCommand}" />
+                <StackPanel>
+                  <TextBlock Classes="label" Text="{x:Static app:SettingsStrings.RecoveryKey}" />
+                  <TextBlock Classes="muted" Text="{Binding RecoveryKeyText}" />
+                </StackPanel>
+              </DockPanel>
+            </Border>
+          </StackPanel>
+        </Border>
+
+        <Border Classes="section">
+          <StackPanel>
+            <TextBlock Classes="heading" Text="{x:Static app:SettingsStrings.Backup}" />
+            <Border Classes="setting">
+              <DockPanel>
+                <Button DockPanel.Dock="Right" Content="{x:Static app:SettingsStrings.Restore}" Command="{Binding RestoreCommand}" />
+                <StackPanel>
+                  <TextBlock Classes="label" Text="{x:Static app:SettingsStrings.Automatic}" />
+                  <TextBlock Classes="muted" Text="{Binding AutomaticText}" />
+                </StackPanel>
+              </DockPanel>
+            </Border>
+            <Border Classes="setting">
+              <DockPanel>
+                <Button DockPanel.Dock="Right" Classes="primary" Content="{x:Static app:SettingsStrings.CopyNow}" Command="{Binding CopyCommand}" />
+                <StackPanel>
+                  <TextBlock Classes="label" Text="{x:Static app:SettingsStrings.Elsewhere}" />
+                  <TextBlock Classes="muted" Text="{Binding ElsewhereText}" />
+                </StackPanel>
+              </DockPanel>
+            </Border>
+            <Border Classes="setting">
+              <DockPanel>
+                <ToggleButton DockPanel.Dock="Right" Classes="switch" Content="{Binding ReminderState}" IsChecked="{Binding HasWeeklyReminder}" AutomationProperties.Name="{x:Static app:SettingsStrings.Reminder}" />
+                <StackPanel>
+                  <TextBlock Classes="label" Text="{x:Static app:SettingsStrings.Reminder}" />
+                  <TextBlock Classes="muted" Text="{x:Static app:SettingsStrings.ReminderText}" />
+                </StackPanel>
+              </DockPanel>
+            </Border>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

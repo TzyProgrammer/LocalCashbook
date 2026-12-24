@@ -14,8 +14,6 @@ namespace LocalCashbook.App;
 /// </summary>
 public sealed class AutoLock : IDisposable
 {
-    public static readonly TimeSpan DefaultDelay = TimeSpan.FromMinutes(5);
-
     private static readonly RoutedEvent[] Input =
     [
         InputElement.PointerMovedEvent,
@@ -46,6 +44,9 @@ public sealed class AutoLock : IDisposable
         }
     }
 
+    /// <summary>How long nobody may use the application. The choice of the owner is only known after the ledger has been opened.</summary>
+    public TimeSpan Delay { get; set; } = TimeSpan.FromMinutes(Preferences.DefaultAutoLockMinutes);
+
     /// <summary>Counts every key press and mouse movement in the window as use, even when a control handles it.</summary>
     public void Watch(TopLevel window)
     {
@@ -74,7 +75,7 @@ public sealed class AutoLock : IDisposable
             // The clock was set back.
             _lastInput = _time.GetUtcNow();
         }
-        else if (idle >= DefaultDelay)
+        else if (idle >= Delay)
         {
             _vault.Lock();
         }

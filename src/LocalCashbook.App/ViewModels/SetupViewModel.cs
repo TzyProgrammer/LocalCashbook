@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LocalCashbook.Core.Contracts;
@@ -16,10 +17,11 @@ public sealed partial class SetupViewModel : ObservableObject
     private readonly RecoveryKeyStepViewModel _recoveryKey;
     private readonly WalletsStepViewModel _wallets = new();
 
-    public SetupViewModel(IVault vault)
+    public SetupViewModel(IVault vault, ICommand restoreCommand)
     {
         ArgumentNullException.ThrowIfNull(vault);
         _vault = vault;
+        RestoreCommand = restoreCommand;
         _recoveryKey = new RecoveryKeyStepViewModel(vault.GenerateRecoveryKey());
         Steps = [_password, _recoveryKey, _wallets];
         Current = _password;
@@ -31,8 +33,11 @@ public sealed partial class SetupViewModel : ObservableObject
 
     public IReadOnlyList<SetupStepViewModel> Steps { get; }
 
+    /// <summary>Starts with a backup instead. Only offered before anything has been filled in.</summary>
+    public ICommand RestoreCommand { get; }
+
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(NextText))]
+    [NotifyPropertyChangedFor(nameof(NextText), nameof(IsFirst))]
     [NotifyCanExecuteChangedFor(nameof(BackCommand))]
     public partial SetupStepViewModel Current { get; private set; }
 
@@ -43,6 +48,8 @@ public sealed partial class SetupViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(NextText))]
     [NotifyCanExecuteChangedFor(nameof(BackCommand))]
     public partial bool IsWorking { get; private set; }
+
+    public bool IsFirst => Current == _password;
 
     public string NextText => Current != _wallets ? CommonStrings.Next : IsWorking ? SetupStrings.Working : SetupStrings.Start;
 
@@ -64,7 +71,7 @@ public sealed partial class SetupViewModel : ObservableObject
         IsWorking = true;
         try
         {
-            await _vault.CreateAsync(_password.Password, _recoveryKey.RecoveryKey, _wallets.ToWallets());
+            await _vault.CreateAsync(_password.Password, _recoveryKey.Key.Text, _wallets.ToWallets());
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
@@ -86,7 +93,7 @@ public sealed partial class SetupViewModel : ObservableObject
     // The explanation disappears as soon as the owner starts fixing the problem.
     private void OnStepChanged(object? sender, PropertyChangedEventArgs e) => Problem = null;
 
-    private bool CanGoBack() => Current != _password && !IsWorking;
+    private bool CanGoBack() => !IsFirst && !IsWorking;
 
     partial void OnCurrentChanged(SetupStepViewModel value)
     {

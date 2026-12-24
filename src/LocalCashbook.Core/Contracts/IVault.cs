@@ -32,10 +32,15 @@ public interface IVault
     Task<bool> ChangePasswordAsync(string currentPassword, string newPassword);
 
     /// <summary>
-    /// Makes the old recovery key useless by encrypting the ledger again with a new data key.
+    /// Replaces the recovery key with one from <see cref="GenerateRecoveryKey"/> that the owner has written down. The
+    /// old one becomes useless, because the ledger is encrypted again with a new data key.
     /// </summary>
-    /// <returns>The new recovery key, or <see langword="null"/> when the password is wrong.</returns>
-    Task<string?> RenewRecoveryKeyAsync(string password);
+    /// <returns><see langword="false"/> when the password is wrong.</returns>
+    /// <exception cref="IOException">The files could not be written, and the old recovery key is still valid.</exception>
+    Task<bool> RenewRecoveryKeyAsync(string password, string recoveryKey);
+
+    /// <returns>When the recovery key was made, or <see langword="null"/> when that is unknown.</returns>
+    Task<DateOnly?> GetRecoveryKeyDateAsync();
 
     void Lock();
 }

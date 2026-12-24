@@ -12,9 +12,12 @@ public static partial class AmountText
     public const long Maximum = 999_999_999_999;
 
     // Fixed here instead of taken from the id-ID culture, so the result never depends on the operating system.
-    private static readonly NumberFormatInfo Rupiah = new() { NumberGroupSeparator = ".", NumberDecimalSeparator = "," };
+    private static readonly NumberFormatInfo Indonesian = new() { NumberGroupSeparator = ".", NumberDecimalSeparator = "," };
 
-    public static string Format(long amount) => amount.ToString("#,0", Rupiah);
+    public static string Format(long amount) => amount.ToString("#,0", Indonesian);
+
+    /// <summary>Rp45.000</summary>
+    public static string Rupiah(long amount) => $"Rp{Format(amount)}";
 
     /// <summary>500rb, 1,5jt, or 2M for miliar: short enough to stand next to a chart.</summary>
     public static string Abbreviate(long amount)
@@ -27,15 +30,15 @@ public static partial class AmountText
             _ => Format(amount),
         };
 
-        string In(int unit, string name) => ((decimal)amount / unit).ToString("0.##", Rupiah) + name;
+        string In(int unit, string name) => ((decimal)amount / unit).ToString("0.##", Indonesian) + name;
     }
 
     /// <summary>Millions without a unit, such as 5,35, for a chart that names the unit in its title.</summary>
     public static string Millions(long amount, int decimals) =>
-        amount == 0 ? "0" : ((decimal)amount / 1_000_000).ToString($"F{decimals}", Rupiah);
+        amount == 0 ? "0" : ((decimal)amount / 1_000_000).ToString($"F{decimals}", Indonesian);
 
     /// <summary>48,9% for 0.489.</summary>
-    public static string Percent(decimal fraction, int decimals = 1) => (fraction * 100).ToString($"N{decimals}", Rupiah) + "%";
+    public static string Percent(decimal fraction, int decimals = 1) => (fraction * 100).ToString($"N{decimals}", Indonesian) + "%";
 
     /// <returns>Whole rupiah, zero for an empty text, or <see langword="null"/> when the text cannot be read.</returns>
     public static long? Parse(string? text)

@@ -36,7 +36,18 @@
           </ListBox>
         </DockPanel>
       </Border>
-      <ContentControl Grid.Column="1" Margin="28,20,28,28" Content="{Binding Current.Content}" ClipToBounds="False" />
+      <DockPanel Grid.Column="1" Margin="28,20,28,28">
+        <Border Name="NoticeLine" DockPanel.Dock="Top" Classes="notice" DataContext="{Binding Notice}" x:DataType="vm:Notice" IsVisible="{Binding Converter={x:Static ObjectConverters.IsNotNull}}">
+          <DockPanel>
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4">
+              <Button Classes="text" Content="{Binding ActionText}" Command="{Binding Action}" IsVisible="{Binding Action, Converter={x:Static ObjectConverters.IsNotNull}}" />
+              <Button Classes="text" Content="{Binding DismissText}" Command="{Binding Dismiss}" />
+            </StackPanel>
+            <TextBlock Classes.error="{Binding IsProblem}" FontWeight="Medium" TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding Text}" AutomationProperties.LiveSetting="Polite" />
+          </DockPanel>
+        </Border>
+        <ContentControl Name="PageArea" Content="{Binding Current.Content}" ClipToBounds="False" />
+      </DockPanel>
     </Grid>
 
     <!-- A question lies on top of everything else until it has been answered. -->

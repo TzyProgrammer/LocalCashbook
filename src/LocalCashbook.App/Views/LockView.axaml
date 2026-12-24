@@ -38,7 +38,10 @@
 
             <TextBlock Classes="message" Classes.problem="{Binding IsProblem}" Text="{Binding Message}" AutomationProperties.LiveSetting="Polite" />
             <Button Classes="large primary" HorizontalAlignment="Stretch" Content="{Binding SubmitText}" Command="{Binding SubmitCommand}" IsDefault="True" />
-            <Button Classes="link" Content="{Binding SwitchText}" Command="{Binding SwitchModeCommand}" />
+            <StackPanel>
+              <Button Classes="link" Content="{Binding SwitchText}" Command="{Binding SwitchModeCommand}" />
+              <Button Classes="link" Content="{x:Static app:LockStrings.Restore}" Command="{Binding RestoreCommand}" IsVisible="{Binding IsDamaged}" />
+            </StackPanel>
           </StackPanel>
         </Border>
       </Border>
