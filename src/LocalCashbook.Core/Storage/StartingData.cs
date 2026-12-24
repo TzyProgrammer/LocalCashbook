@@ -8,6 +8,8 @@ internal static class StartingData
 {
     public const string FeeCategory = "Biaya admin";
     public const string FeeNote = "Biaya transfer";
+    public const string UnrecordedCategory = "Tidak tercatat";
+    public const string UnrecordedNote = "Penyesuaian saldo";
 
     // The names are data that the owner reads and can rename, so they are in Indonesian.
     private static readonly string[] ExpenseCategories =
@@ -21,7 +23,7 @@ internal static class StartingData
     // Filled in by the application itself: transfer fees, and the difference found when matching a balance.
     private static readonly (string Name, string Type)[] SystemCategories =
     [
-        (FeeCategory, "expense"), ("Tidak tercatat", "expense"), ("Tidak tercatat", "income"),
+        (FeeCategory, "expense"), (UnrecordedCategory, "expense"), (UnrecordedCategory, "income"),
     ];
 
     public static void Insert(SqliteConnection connection, IReadOnlyList<NewWallet> wallets)

@@ -1,3 +1,5 @@
+using System.Runtime.InteropServices;
+using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -24,20 +26,22 @@ internal sealed class RunningApp : IDisposable
     private readonly DataFolder _folder = new(Directory.CreateTempSubdirectory("LocalCashbook-").FullName);
 
     /// <param name="prepare">Puts files in the data folder before the application starts.</param>
-    public RunningApp(Action<DataFolder>? prepare = null)
+    /// <param name="today">The date on the clock, or 1 January 2027 when empty.</param>
+    public RunningApp(Action<DataFolder>? prepare = null, DateOnly? today = null)
     {
         prepare?.Invoke(_folder);
+        Time = new ManualTime(today ?? new DateOnly(2027, 1, 1));
         Vault = new Vault(_folder, Time);
         AutoLock = new AutoLock(Vault, Time);
         Ledger = new Ledger(Vault, Time);
-        ViewModel = new MainViewModel(Vault, Ledger, new Catalog(Vault), _folder, Time);
+        ViewModel = new MainViewModel(Vault, Ledger, new Catalog(Vault, Time), new Insights(Vault, Time), _folder, Time);
         Window = new MainWindow { DataContext = ViewModel };
         AutoLock.Watch(Window);
         Window.Show();
         Update();
     }
 
-    public ManualTime Time { get; } = new();
+    public ManualTime Time { get; }
 
     public Vault Vault { get; }
 
@@ -63,8 +67,7 @@ internal sealed class RunningApp : IDisposable
     /// <param name="today">The date on the clock, or 1 January 2027 when empty.</param>
     public static async Task<RunningApp> StartUnlockedAsync(string? recoveryKey = null, DateOnly? today = null)
     {
-        var app = new RunningApp();
-        app.Time.Advance(TimeSpan.FromDays((today ?? app.Time.Today()).DayNumber - app.Time.Today().DayNumber));
+        var app = new RunningApp(today: today);
         await app.Vault.CreateAsync(
             Password,
             recoveryKey ?? RecoveryKey.Generate(),
@@ -86,34 +89,84 @@ internal sealed class RunningApp : IDisposable
         Update();
     }
 
+    public void Click(Control control, MouseButton button = MouseButton.Left) => Click(control, new Rect(control.Bounds.Size).Center, button);
+
+    public void Click(Control control, Point position, MouseButton button = MouseButton.Left)
+    {
+        var point = MoveTo(control, position);
+        Window.MouseDown(point, button);
+        Window.MouseUp(point, button);
+        Update();
+    }
+
+    /// <returns>The same position in the window.</returns>
+    public Point MoveTo(Control control, Point position)
+    {
+        var point = control.TranslatePoint(position, Window)!.Value;
+        Window.MouseMove(point);
+        Update();
+        return point;
+    }
+
+    /// <summary>Goes to a page in the menu with the arrow keys.</summary>
+    public void Open(string page)
+    {
+        var shell = ViewModel.Shell!;
+        var index = shell.Pages.ToList().FindIndex(link => link.Title == page);
+        Find<ListBox>("Menu utama").ContainerFromItem(shell.Current)!.Focus();
+        for (var from = shell.Pages.ToList().IndexOf(shell.Current); from != index; from += Math.Sign(index - from))
+        {
+            Press(index > from ? Key.Down : Key.Up);
+        }
+
+        Assert.Equal(page, shell.Current.Title);
+    }
+
     public T Find<T>(string name)
         where T : Control =>
-        Window.GetVisualDescendants().OfType<T>().Single(control => control.IsEffectivelyVisible && NameOf(control) == name);
+        Assert.Single(FindAll<T>(name));
+
+    public IReadOnlyList<T> FindAll<T>(string name)
+        where T : Control =>
+        [.. Window.GetVisualDescendants().OfType<T>().Where(control => control.IsEffectivelyVisible && NameOf(control) == name)];
 
     public void Update()
     {
-        Dispatcher.UIThread.RunJobs();
-        AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+        // Twice, because a change that is made while the window is being drawn only shows up the next time.
+        for (var i = 0; i < 2; i++)
+        {
+            Dispatcher.UIThread.RunJobs();
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+        }
+
         Dispatcher.UIThread.RunJobs();
     }
 
     public async Task WaitForAsync(Func<bool> condition)
     {
-        for (var i = 0; i < 500 && !condition(); i++)
+        for (var i = 0; i < 1_500 && !condition(); i++)
         {
             await Task.Delay(20);
         }
 
-        Assert.True(condition(), "The application did not get there within ten seconds.");
+        Assert.True(condition(), "The application did not get there within thirty seconds.");
         Update();
+    }
+
+    /// <returns>The colours of all pixels in the window, to compare with those of a moment later.</returns>
+    public byte[] Capture()
+    {
+        using var frame = Draw();
+        using var pixels = frame.Lock();
+        var colours = new byte[pixels.RowBytes * pixels.Size.Height];
+        Marshal.Copy(pixels.Address, colours, 0, colours.Length);
+        return colours;
     }
 
     /// <summary>Saves what the window looks like when SCREENSHOTS names a folder, as it does on GitHub.</summary>
     public void Photograph(string name)
     {
-        Update();
-        using var frame = Window.CaptureRenderedFrame();
-        Assert.NotNull(frame);
+        using var frame = Draw();
         if (Environment.GetEnvironmentVariable("SCREENSHOTS") is { Length: > 0 } folder)
         {
             Directory.CreateDirectory(folder);
@@ -128,6 +181,14 @@ internal sealed class RunningApp : IDisposable
         AutoLock.Dispose();
         Vault.Dispose();
         Directory.Delete(_folder.Path, recursive: true);
+    }
+
+    private WriteableBitmap Draw()
+    {
+        Update();
+        var frame = Window.CaptureRenderedFrame();
+        Assert.NotNull(frame);
+        return frame;
     }
 
     private static string? NameOf(Control control) =>

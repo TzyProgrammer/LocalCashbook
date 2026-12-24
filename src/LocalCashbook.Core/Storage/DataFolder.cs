@@ -6,10 +6,20 @@ namespace LocalCashbook.Core.Storage;
 /// <summary>The folder that holds the encrypted ledger and its keys.</summary>
 public sealed partial class DataFolder(string path)
 {
+    /// <summary>
+    /// Whether this build was made to work on the application. It has a folder of its own, so trying something out
+    /// never touches the real ledger.
+    /// </summary>
+#if DEBUG
+    public const bool IsForDevelopment = true;
+#else
+    public const bool IsForDevelopment = false;
+#endif
+
     /// <summary>%LOCALAPPDATA% on Windows, ~/.local/share on Linux, and ~/Library/Application Support on macOS.</summary>
     public static DataFolder Default { get; } = new(System.IO.Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify),
-        "LocalCashbook"));
+        IsForDevelopment ? "LocalCashbook.Debug" : "LocalCashbook"));
 
     public string Path { get; } = System.IO.Path.GetFullPath(path);
 

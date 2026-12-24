@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using LocalCashbook.Core.Contracts;
 
 namespace LocalCashbook.Core.Rules;
 
@@ -9,6 +10,9 @@ namespace LocalCashbook.Core.Rules;
 public static partial class DateText
 {
     private const int ShortLength = 3;
+
+    /// <summary>Anything before this is a typing mistake.</summary>
+    private const int FirstYear = 2000;
 
     // Fixed here instead of taken from the id-ID culture, so the result never depends on the operating system.
     private static readonly string[] Months =
@@ -24,15 +28,52 @@ public static partial class DateText
     public static string Day(DateOnly date) => Invariant($"{Days[(int)date.DayOfWeek][..ShortLength]} {date.Day}");
 
     /// <summary>18 Mar 27</summary>
-    public static string Compact(DateOnly date) =>
-        Invariant($"{date.Day} {Months[date.Month - 1][..ShortLength]} {date.Year % 100:00}");
+    public static string Compact(DateOnly date) => Invariant($"{DateAndShortMonth(date)} {date.Year % 100:00}");
 
     /// <summary>Kamis, 18 Maret</summary>
     public static string DayAndMonth(DateOnly date) =>
-        Invariant($"{Days[(int)date.DayOfWeek]}, {date.Day} {Months[date.Month - 1]}");
+        Invariant($"{Days[(int)date.DayOfWeek]}, {DateAndMonth(date)}");
+
+    /// <summary>18</summary>
+    public static string DayNumber(DateOnly date) => Invariant($"{date.Day}");
+
+    /// <summary>18 Maret</summary>
+    public static string DateAndMonth(DateOnly date) => Invariant($"{date.Day} {MonthName(date)}");
+
+    /// <summary>18 Mar</summary>
+    public static string DateAndShortMonth(DateOnly date) => Invariant($"{date.Day} {ShortMonth(date)}");
 
     /// <summary>Maret 2027</summary>
-    public static string Month(DateOnly date) => Invariant($"{Months[date.Month - 1]} {date.Year}");
+    public static string Month(DateOnly date) => Invariant($"{MonthName(date)} {date.Year}");
+
+    /// <summary>2027</summary>
+    public static string Year(DateOnly date) => Invariant($"{date.Year}");
+
+    /// <summary>Maret</summary>
+    public static string MonthName(DateOnly date) => Months[date.Month - 1];
+
+    /// <summary>Mar</summary>
+    public static string ShortMonth(DateOnly date) => MonthName(date)[..ShortLength];
+
+    /// <summary>
+    /// Februari, 1 sampai 18 Februari, or 25 Januari sampai 3 Februari. The year is added when it is not the one
+    /// that the reader already has in mind.
+    /// </summary>
+    public static string Range(Period period, int knownYear)
+    {
+        ArgumentNullException.ThrowIfNull(period);
+        var (from, to) = period;
+        var year = to.Year == knownYear ? string.Empty : Invariant($" {to.Year}");
+        return period switch
+        {
+            { IsYear: true } => Invariant($"tahun {to.Year}"),
+            { IsMonth: true } => MonthName(to) + year,
+            { Days: 1 } => DateAndMonth(to) + year,
+            _ when from.Year != to.Year => Invariant($"{DateAndMonth(from)} {from.Year} sampai {DateAndMonth(to)} {to.Year}"),
+            _ when from.Month != to.Month => $"{DateAndMonth(from)} sampai {DateAndMonth(to)}{year}",
+            _ => Invariant($"{from.Day} sampai {DateAndMonth(to)}{year}"),
+        };
+    }
 
     /// <summary>
     /// A day on its own belongs to the month on the screen. A day with a month, but without a year, is the last
@@ -78,7 +119,7 @@ public static partial class DateText
     }
 
     private static DateOnly? Create(int year, int month, int day) =>
-        year is >= 1 and <= 9999 && month is >= 1 and <= 12 && day >= 1 && day <= DateTime.DaysInMonth(year, month)
+        year is >= FirstYear and <= 9999 && month is >= 1 and <= 12 && day >= 1 && day <= DateTime.DaysInMonth(year, month)
             ? new DateOnly(year, month, day)
             : null;
 

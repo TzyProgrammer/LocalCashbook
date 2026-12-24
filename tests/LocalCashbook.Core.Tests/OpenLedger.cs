@@ -17,14 +17,13 @@ internal sealed class OpenLedger : IDisposable
     private readonly TemporaryFolder _folder = new();
     private IReadOnlyList<Category> _categories = [];
 
-    private OpenLedger()
+    private OpenLedger(DateOnly today)
     {
         Vault = new Vault(_folder.Data, Time);
         Ledger = new Ledger(Vault, Time);
-        Catalog = new Catalog(Vault);
-
-        // The last day of January, so every day of the examples has already passed.
-        Time.Advance(TimeSpan.FromDays(30));
+        Catalog = new Catalog(Vault, Time);
+        Insights = new Insights(Vault, Time);
+        Time.Advance(TimeSpan.FromDays(today.DayNumber - Time.Today().DayNumber));
     }
 
     public ManualTime Time { get; } = new();
@@ -35,9 +34,12 @@ internal sealed class OpenLedger : IDisposable
 
     public Catalog Catalog { get; }
 
-    public static async Task<OpenLedger> CreateAsync()
+    public Insights Insights { get; }
+
+    /// <param name="today">The date on the clock. When empty, it is the last day of January, so every day of the examples has passed.</param>
+    public static async Task<OpenLedger> CreateAsync(DateOnly? today = null)
     {
-        var ledger = new OpenLedger();
+        var ledger = new OpenLedger(today ?? Day(31));
         await ledger.Vault.CreateAsync(
             Password,
             RecoveryKey.Generate(),

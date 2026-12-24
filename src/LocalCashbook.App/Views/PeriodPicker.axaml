@@ -1,0 +1,25 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="using:LocalCashbook.App"
+             xmlns:c="using:LocalCashbook.App.Controls"
+             xmlns:vm="using:LocalCashbook.App.ViewModels"
+             x:Class="LocalCashbook.App.Views.PeriodPicker"
+             x:DataType="vm:PeriodViewModel">
+  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+    <StackPanel Orientation="Horizontal" Spacing="2" IsVisible="{Binding !IsRange}">
+      <Button Classes="icon page" Command="{Binding PreviousCommand}" ToolTip.Tip="{x:Static app:PeriodStrings.Previous}" AutomationProperties.Name="{x:Static app:PeriodStrings.Previous}">
+        <c:Icon Data="{x:Static c:Icons.Previous}" />
+      </Button>
+      <TextBlock Classes="label" FontSize="16" MinWidth="124" TextAlignment="Center" Text="{Binding Text}" VerticalAlignment="Center" />
+      <Button Classes="icon page" Classes.end="{Binding IsLatest}" Command="{Binding NextCommand}" ToolTip.Tip="{x:Static app:PeriodStrings.Next}" AutomationProperties.Name="{x:Static app:PeriodStrings.Next}">
+        <c:Icon Data="{x:Static c:Icons.Next}" />
+      </Button>
+    </StackPanel>
+    <StackPanel Name="RangeBoxes" Orientation="Horizontal" Spacing="10" IsVisible="{Binding IsRange}">
+      <TextBox Name="FromBox" Classes="field" Width="124" MaxLength="20" c:SelectOnClick.IsEnabled="True" Text="{Binding FromInput}" AutomationProperties.Name="{x:Static app:PeriodStrings.From}" />
+      <TextBlock Classes="muted" Text="{x:Static app:PeriodStrings.Until}" VerticalAlignment="Center" />
+      <TextBox Name="ToBox" Classes="field" Width="124" MaxLength="20" c:SelectOnClick.IsEnabled="True" Text="{Binding ToInput}" AutomationProperties.Name="{x:Static app:PeriodStrings.To}" />
+    </StackPanel>
+    <ComboBox Grid.Column="1" Classes="filter" MinWidth="148" ItemsSource="{x:Static vm:PeriodMode.Choices}" SelectedItem="{Binding Mode}" DisplayMemberBinding="{Binding Text}" AutomationProperties.Name="{x:Static app:PeriodStrings.Mode}" />
+  </Grid>
+</UserControl>

@@ -18,11 +18,6 @@ public sealed partial class LedgerView : UserControl
         RowsList.AddHandler(KeyDownEvent, OnRowsKeyDown, RoutingStrategies.Tunnel);
         SearchBox.AddHandler(KeyDownEvent, OnSearchKeyDown, RoutingStrategies.Tunnel);
 
-        foreach (var box in new[] { DateBox, IncomeBox, ExpenseBox, TransferAmountBox, FeeBox })
-        {
-            SelectOnFirstClick(box);
-        }
-
         DateBox.LostFocus += (_, _) => ViewModel?.Draft.TidyDate();
         CategoryBox.LostFocus += OnCategoryLostFocus;
         SuggestionList.AddHandler(PointerReleasedEvent, OnSuggestionPicked, RoutingStrategies.Bubble, handledEventsToo: true);
@@ -50,25 +45,6 @@ public sealed partial class LedgerView : UserControl
         {
             viewModel.FocusRequested -= OnFocusRequested;
             viewModel.RowSaved -= OnRowSaved;
-        }
-    }
-
-    /// <summary>A new date or amount nearly always replaces the old one, so a click selects all of it.</summary>
-    private static void SelectOnFirstClick(TextBox box)
-    {
-        var isFirst = false;
-        box.GotFocus += (_, e) => isFirst = e.NavigationMethod == NavigationMethod.Pointer;
-        box.AddHandler(PointerReleasedEvent, SelectAll, handledEventsToo: true);
-
-        void SelectAll(object? sender, PointerReleasedEventArgs e)
-        {
-            // Not after dragging, because then the selection was made on purpose.
-            if (isFirst && box.SelectionStart == box.SelectionEnd)
-            {
-                box.SelectAll();
-            }
-
-            isFirst = false;
         }
     }
 

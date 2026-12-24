@@ -25,6 +25,9 @@
     <DataTemplate DataType="vm:UnreadableViewModel"><v:UnreadableView /></DataTemplate>
     <DataTemplate DataType="vm:ShellViewModel"><v:ShellView /></DataTemplate>
     <DataTemplate DataType="vm:LedgerViewModel"><v:LedgerView /></DataTemplate>
+    <DataTemplate DataType="vm:DashboardViewModel"><v:DashboardView /></DataTemplate>
+    <DataTemplate DataType="vm:CatalogViewModel"><v:CatalogView /></DataTemplate>
+    <DataTemplate DataType="vm:ReconcileViewModel"><v:ReconcileView /></DataTemplate>
     <DataTemplate DataType="vm:ComingSoonViewModel"><v:ComingSoonView /></DataTemplate>
   </Application.DataTemplates>
 

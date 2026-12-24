@@ -1,0 +1,140 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="using:LocalCashbook.App"
+             xmlns:c="using:LocalCashbook.App.Controls"
+             xmlns:core="using:LocalCashbook.Core.Contracts"
+             xmlns:v="using:LocalCashbook.App.Views"
+             xmlns:vm="using:LocalCashbook.App.ViewModels"
+             x:Class="LocalCashbook.App.Views.CatalogView"
+             x:DataType="vm:CatalogViewModel">
+  <UserControl.Resources>
+
+    <!-- A category, with a field for its name instead when it is being written or changed -->
+    <DataTemplate x:Key="CategoryLine" DataType="vm:CategoryLineViewModel">
+      <Border Classes="line" Classes.edited="{Binding IsEditing}">
+        <Panel>
+          <Grid ColumnDefinitions="40*,30*,30*" IsVisible="{Binding !IsEditing}">
+            <TextBlock Classes="text" Classes.muted="{Binding IsArchived}" FontWeight="Medium" Text="{Binding Name}" />
+            <TextBlock Grid.Column="1" Classes="text muted" Text="{Binding Usage}" />
+            <Button Grid.Column="2" Classes="link" Content="{x:Static app:CatalogStrings.Edit}" Command="{Binding $parent[v:CatalogView].((vm:CatalogViewModel)DataContext).EditCommand}" CommandParameter="{Binding}" IsVisible="{Binding CanEdit}" AutomationProperties.Name="{Binding EditLabel}" />
+            <Button Grid.Column="2" Classes="link" Content="{x:Static app:CatalogStrings.Unarchive}" Command="{Binding $parent[v:CatalogView].((vm:CatalogViewModel)DataContext).ToggleArchivedCommand}" CommandParameter="{Binding}" IsVisible="{Binding IsArchived}" />
+            <TextBlock Grid.Column="2" Classes="text muted" HorizontalAlignment="Right" Text="{x:Static app:CatalogStrings.Automatic}" IsVisible="{Binding IsSystem}" />
+          </Grid>
+          <Grid ColumnDefinitions="40*,60*" IsVisible="{Binding IsEditing}">
+            <TextBox Classes="draft strong" MaxLength="40" Text="{Binding NameInput}" PlaceholderText="{x:Static app:CatalogStrings.CategoryName}" AutomationProperties.Name="{x:Static app:CatalogStrings.CategoryName}" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" HorizontalAlignment="Right">
+              <Button Classes="link" Content="{x:Static app:CatalogStrings.Archive}" Command="{Binding $parent[v:CatalogView].((vm:CatalogViewModel)DataContext).ToggleArchivedCommand}" CommandParameter="{Binding}" IsVisible="{Binding !IsNew}" />
+              <Button Classes="link" Content="{x:Static app:CommonStrings.Cancel}" Command="{Binding $parent[v:CatalogView].((vm:CatalogViewModel)DataContext).CancelCommand}" />
+              <Button Classes="link" Content="{x:Static app:CommonStrings.Save}" Command="{Binding $parent[v:CatalogView].((vm:CatalogViewModel)DataContext).SaveCommand}" />
+            </StackPanel>
+          </Grid>
+        </Panel>
+      </Border>
+    </DataTemplate>
+  </UserControl.Resources>
+
+  <Grid RowDefinitions="44,12,*">
+    <DockPanel>
+      <TextBlock Classes="title" Text="{x:Static app:ShellStrings.Catalog}" VerticalAlignment="Center" />
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="12">
+        <Button Name="AddWalletButton" Content="{x:Static app:CatalogStrings.AddWallet}" Command="{Binding AddWalletCommand}" />
+        <Button Content="{x:Static app:ReconcileStrings.Title}" Command="{Binding ReconcileCommand}" />
+      </StackPanel>
+      <TextBlock Classes="message" Classes.error="{Binding IsProblem}" Margin="24,0,16,0" Text="{Binding Message}" AutomationProperties.LiveSetting="Polite" />
+    </DockPanel>
+
+    <ScrollViewer Grid.Row="2" Classes="page">
+      <StackPanel Name="Tables">
+        <StackPanel Classes="table tall">
+          <Border Classes="header">
+            <Grid ColumnDefinitions="18*,17*,16*,17*,23*,9*">
+              <TextBlock Text="{x:Static app:CatalogStrings.Wallet}" />
+              <TextBlock Grid.Column="1" Text="{x:Static app:CatalogStrings.Kind}" />
+              <TextBlock Grid.Column="2" Classes="amount" Text="{x:Static app:CatalogStrings.OpeningBalance}" />
+              <TextBlock Grid.Column="3" Classes="amount" Text="{x:Static app:CatalogStrings.Balance}" />
+              <TextBlock Grid.Column="4" Margin="32,0,10,0" Text="{x:Static app:CatalogStrings.CheckedOn}" />
+            </Grid>
+          </Border>
+          <ItemsControl ItemsSource="{Binding Wallets}" AutomationProperties.Name="{x:Static app:CatalogStrings.Wallet}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate DataType="vm:WalletLineViewModel">
+                <Border Classes="line" Classes.edited="{Binding IsEditing}">
+                  <Panel>
+                    <Grid ColumnDefinitions="18*,17*,16*,17*,23*,9*" IsVisible="{Binding !IsEditing}">
+                      <TextBlock Classes="text label" Text="{Binding Name}" />
+                      <TextBlock Grid.Column="1" Classes="text muted" Text="{Binding Kind}" />
+                      <TextBlock Grid.Column="2" Classes="text amount" Text="{Binding OpeningBalance}" />
+                      <TextBlock Grid.Column="3" Classes="text amount label" Text="{Binding Balance}" />
+                      <TextBlock Grid.Column="4" Classes="text muted" Margin="32,0,10,0" Text="{Binding CheckedOn}" />
+                      <Button Grid.Column="5" Classes="link" Content="{x:Static app:CatalogStrings.Edit}" Command="{Binding $parent[v:CatalogView].((vm:CatalogViewModel)DataContext).EditCommand}" CommandParameter="{Binding}" AutomationProperties.Name="{Binding EditLabel}" />
+                    </Grid>
+                    <Grid ColumnDefinitions="18*,17*,16*,17*,32*" IsVisible="{Binding IsEditing}">
+                      <TextBox Classes="draft strong" MaxLength="40" Text="{Binding NameInput}" PlaceholderText="{x:Static app:CatalogStrings.WalletName}" AutomationProperties.Name="{x:Static app:CatalogStrings.WalletName}" />
+                      <ComboBox Grid.Column="1" Classes="draft" ItemsSource="{x:Static vm:WalletRowViewModel.Kinds}" SelectedItem="{Binding KindInput}" AutomationProperties.Name="{x:Static app:CatalogStrings.Kind}">
+                        <ComboBox.ItemTemplate>
+                          <DataTemplate DataType="core:WalletKind">
+                            <TextBlock Text="{Binding Converter={x:Static app:Converters.WalletKindText}}" />
+                          </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                      </ComboBox>
+                      <TextBox Grid.Column="2" Classes="draft strong amount" MaxLength="24" c:SelectOnClick.IsEnabled="True" Text="{Binding OpeningInput}" PlaceholderText="0" AutomationProperties.Name="{x:Static app:CatalogStrings.OpeningBalance}" />
+                      <TextBlock Grid.Column="3" Classes="text amount preview" Text="{Binding BalancePreview}" />
+                      <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="4" HorizontalAlignment="Right">
+                        <Button Classes="link" Content="{x:Static app:CommonStrings.Cancel}" Command="{Binding $parent[v:CatalogView].((vm:CatalogViewModel)DataContext).CancelCommand}" />
+                        <Button Classes="link" Content="{x:Static app:CommonStrings.Save}" Command="{Binding $parent[v:CatalogView].((vm:CatalogViewModel)DataContext).SaveCommand}" />
+                      </StackPanel>
+                    </Grid>
+                  </Panel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Border Classes="total">
+            <Grid ColumnDefinitions="35*,16*,17*,32*">
+              <TextBlock Text="{x:Static app:CommonStrings.Total}" />
+              <TextBlock Grid.Column="1" Classes="amount" Text="{Binding OpeningTotal}" />
+              <c:DoubleUnderline Grid.Column="2" HorizontalAlignment="Right">
+                <TextBlock Classes="amount" Text="{Binding BalanceTotal}" />
+              </c:DoubleUnderline>
+            </Grid>
+          </Border>
+        </StackPanel>
+
+        <TextBlock Classes="heading large" Margin="0,28,0,2" Text="{x:Static app:CatalogStrings.Categories}" />
+        <TextBlock Classes="muted" Margin="0,0,0,16" TextWrapping="Wrap" Text="{x:Static app:CatalogStrings.CategoriesText}" />
+        <c:FitColumns MinColumnWidth="380">
+          <Border Classes="section">
+            <StackPanel Classes="table tall">
+              <DockPanel Height="44">
+                <Button DockPanel.Dock="Right" Classes="link" Content="{x:Static app:CatalogStrings.AddCategory}" Command="{Binding AddCategoryCommand}" CommandParameter="{x:Static core:EntryType.Expense}" />
+                <TextBlock Classes="heading" Text="{x:Static app:CatalogStrings.Expenses}" VerticalAlignment="Center" />
+              </DockPanel>
+              <Border Classes="header">
+                <Grid ColumnDefinitions="40*,60*">
+                  <TextBlock Text="{x:Static app:CatalogStrings.Category}" />
+                  <TextBlock Grid.Column="1" Text="{x:Static app:CatalogStrings.Usage}" />
+                </Grid>
+              </Border>
+              <ItemsControl ItemsSource="{Binding Expenses}" ItemTemplate="{StaticResource CategoryLine}" AutomationProperties.Name="{x:Static app:CatalogStrings.Expenses}" />
+            </StackPanel>
+          </Border>
+          <Border Classes="section">
+            <StackPanel Classes="table tall">
+              <DockPanel Height="44">
+                <Button DockPanel.Dock="Right" Classes="link" Content="{x:Static app:CatalogStrings.AddCategory}" Command="{Binding AddCategoryCommand}" CommandParameter="{x:Static core:EntryType.Income}" />
+                <TextBlock Classes="heading" Text="{x:Static app:CatalogStrings.Incomes}" VerticalAlignment="Center" />
+              </DockPanel>
+              <Border Classes="header">
+                <Grid ColumnDefinitions="40*,60*">
+                  <TextBlock Text="{x:Static app:CatalogStrings.Category}" />
+                  <TextBlock Grid.Column="1" Text="{x:Static app:CatalogStrings.Usage}" />
+                </Grid>
+              </Border>
+              <ItemsControl ItemsSource="{Binding Incomes}" ItemTemplate="{StaticResource CategoryLine}" AutomationProperties.Name="{x:Static app:CatalogStrings.Incomes}" />
+            </StackPanel>
+          </Border>
+        </c:FitColumns>
+      </StackPanel>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

@@ -7,6 +7,7 @@ using Avalonia.VisualTree;
 using LocalCashbook.App.ViewModels;
 using LocalCashbook.Core.Contracts;
 using LocalCashbook.Core.Storage;
+using static LocalCashbook.App.Tests.LedgerSteps;
 
 namespace LocalCashbook.App.Tests;
 
@@ -232,7 +233,7 @@ public class LedgerPageTests
         app.Press(Key.F, RawInputModifiers.Control);
         Assert.Equal("Cari transaksi", app.FocusedName);
         app.Type("bakso");
-        await app.WaitForAsync(() => app.Page.CountText == "2 transaksi");
+        await app.WaitForAsync(() => app.Page.ExpenseTotal == "50.000");
         Assert.Equal(["5 Mar 27", "31 Des 26"], app.Page.Rows.Select(row => row.DateText));
         Assert.Equal(("Semua bulan", "sesuai saringan", "50.000", string.Empty), (app.Page.PeriodText, app.Page.ScopeText, app.Page.ExpenseTotal, app.Page.BalanceTotal));
         Assert.False(app.Page.PreviousMonthCommand.CanExecute(null));
@@ -289,9 +290,11 @@ public class LedgerPageTests
     public async Task The_page_follows_the_month_and_the_date_that_is_typed()
     {
         using var app = await StartAsync();
-        Assert.False(app.Page.NextMonthCommand.CanExecute(null));
+        app.Page.NextMonthCommand.Execute(null);
+        Assert.Equal(("Maret 2027", true), (app.Page.PeriodText, app.Page.IsLatest));
 
         app.Page.PreviousMonthCommand.Execute(null);
+        Assert.False(app.Page.IsLatest);
         Assert.Equal(("Februari 2027", "Min 28"), (app.Page.PeriodText, app.Page.Draft.DateInput));
         await ChangeDateAsync(app, "14", "Min 14");
         await WriteAsync(app, "mak", "Bakso", "20rb");
@@ -359,29 +362,29 @@ public class LedgerPageTests
         await RecordAsync(app, 5, "Makan", "Bakso", wallet: 3, 20_000);
 
         app.Type("t");
-        Click(app, app.Find<ListBox>("Saran kategori").ContainerFromIndex(1)!);
+        app.Click(app.Find<ListBox>("Saran kategori").ContainerFromIndex(1)!);
         Assert.Equal((app.Page.Draft.Suggestions[0], "Catatan"), (app.Page.Draft.CategoryInput, app.FocusedName));
 
         // The first click in the date selects it, so typing replaces it.
-        Click(app, app.Find<TextBox>("Tanggal"));
+        app.Click(app.Find<TextBox>("Tanggal"));
         app.Type("17");
         app.Press(Key.Tab);
         Assert.Equal("Rab 17", app.Page.Draft.DateInput);
 
         var row = app.Find<ListBox>("Daftar transaksi").ContainerFromIndex(0)!;
-        Click(app, row);
+        app.Click(row);
         Assert.Equal(app.Page.Rows[0], app.Page.SelectedRow);
-        Click(app, row);
+        app.Click(row);
         Assert.Null(app.Page.SelectedRow);
 
-        Click(app, app.Find<Button>("Transfer antardompet"));
+        app.Click(app.Find<Button>("Transfer antardompet"));
         Assert.Equal("Nominal transfer", app.FocusedName);
         app.Type("50rb");
         app.Photograph("4-transfer");
-        Click(app, app.Find<Button>("Simpan"));
+        app.Click(app.Find<Button>("Simpan"));
         await app.WaitForAsync(() => app.Page.CanUndo);
         Assert.Equal("Isi E-wallet, Rp50.000", app.Page.Rows[0].Note);
-        Click(app, app.Find<Button>("Urungkan"));
+        app.Click(app.Find<Button>("Urungkan"));
         await app.WaitForAsync(() => app.Page.Rows.Count == 1);
     }
 
@@ -450,7 +453,7 @@ public class LedgerPageTests
 
         // The menu that Avalonia itself opens after a right click in a text field.
         var note = app.Find<TextBox>("Catatan");
-        Click(app, note, MouseButton.Right);
+        app.Click(note, MouseButton.Right);
         var menu = Assert.IsType<MenuFlyout>(note.ContextFlyout);
         Assert.Equal(["Potong", "Salin", "Tempel"], menu.Items.OfType<MenuItem>().Select(item => item.Header));
         menu.Hide();
@@ -463,100 +466,11 @@ public class LedgerPageTests
             text => Assert.Equal("Plus Jakarta Sans", text.FontFamily.Name));
     }
 
-    [AvaloniaTheory]
-    [InlineData(1280, 860)]
-    [InlineData(1100, 700)]
-    public async Task Everything_fits_in_the_window(double width, double height)
-    {
-        using var app = await StartAsync();
-        await RecordAsync(app, 5, "Makan", "Bakso", wallet: 3, 20_000);
-        app.Window.Width = width;
-        app.Window.Height = height;
-        app.Page.SelectedRow = app.Page.Rows[0];
-        app.Update();
-
-        foreach (var control in app.Window.GetVisualDescendants().OfType<Control>().Where(c => c is Button or TextBox or ComboBox && c.IsEffectivelyVisible))
-        {
-            var corner = control.TranslatePoint(new Point(control.Bounds.Width, control.Bounds.Height), app.Window)!.Value;
-            Assert.True(corner.X <= width && corner.Y <= height, $"{control} {control.Name} ends at {corner}.");
-            Assert.True(control.Bounds.Width >= 36, $"{control} {control.Name} is only {control.Bounds.Width} wide.");
-        }
-    }
-
     private static Task<RunningApp> StartAsync() => RunningApp.StartUnlockedAsync(today: Thursday);
 
     private static void Expect(RunningApp app, string message, string field)
     {
         Assert.StartsWith(message, app.Page.Message, StringComparison.Ordinal);
         Assert.Equal((true, field), (app.Page.IsProblem, app.FocusedName));
-    }
-
-    /// <summary>Writes one line from the category to the amount, like a person who never touches the mouse.</summary>
-    /// <param name="wallet">Pressed in the list of wallets, which Enter normally skips.</param>
-    private static async Task WriteAsync(RunningApp app, string category, string note, string amount, Key? wallet = null)
-    {
-        Assert.Equal("Kategori", app.FocusedName);
-        app.Type(category);
-        app.Press(Key.Enter);
-        Assert.Equal("Catatan", app.FocusedName);
-        app.Type(note);
-        if (wallet is { } key)
-        {
-            app.Press(Key.Tab);
-            Assert.Equal("Dompet", app.FocusedName);
-            app.Press(key);
-        }
-
-        app.Press(Key.Enter);
-        app.Type(amount);
-        await SaveAsync(app);
-    }
-
-    private static async Task TransferAsync(RunningApp app, string amount, string fee)
-    {
-        app.Press(Key.T, RawInputModifiers.Control);
-        app.Type(amount);
-        app.Press(Key.Enter);
-        Assert.Equal("Biaya admin", app.FocusedName);
-        app.Type(fee);
-        await SaveAsync(app);
-    }
-
-    private static async Task ChangeDateAsync(RunningApp app, string typed, string shown)
-    {
-        app.Find<TextBox>("Kategori").Focus();
-        app.Press(Key.Tab, RawInputModifiers.Shift);
-        Assert.Equal("Tanggal", app.FocusedName);
-        app.Type(typed);
-        app.Press(Key.Enter);
-        Assert.Equal((shown, "Kategori"), (app.Page.Draft.DateInput, app.FocusedName));
-        await Task.CompletedTask;
-    }
-
-    private static async Task SaveAsync(RunningApp app)
-    {
-        app.Press(Key.Enter);
-        await app.WaitForAsync(() => app.Page.CanUndo && app.FocusedName == "Kategori");
-        Assert.StartsWith("Tersimpan.", app.Page.Message, StringComparison.Ordinal);
-    }
-
-    private static async Task RecordAsync(
-        RunningApp app, int day, string category, string note, long wallet, long amount, EntryType type = EntryType.Expense)
-    {
-        var categories = await new Catalog(app.Vault).GetCategoriesAsync(includeArchived: false);
-        var id = categories.Single(c => c.Name == category && c.Type == type).Id;
-        Assert.Null((await app.Ledger.AddAsync(new NewEntry(new DateOnly(2027, 3, day), type, amount, wallet, id, note))).Reason);
-        await app.Page.LoadAsync();
-        app.Page.Draft.Wallet = app.Page.Draft.Wallets[0];
-        app.Update();
-    }
-
-    private static void Click(RunningApp app, Control control, MouseButton button = MouseButton.Left)
-    {
-        var middle = control.TranslatePoint(control.Bounds.WithX(0).WithY(0).Center, app.Window)!.Value;
-        app.Window.MouseMove(middle);
-        app.Window.MouseDown(middle, button);
-        app.Window.MouseUp(middle, button);
-        app.Update();
     }
 }

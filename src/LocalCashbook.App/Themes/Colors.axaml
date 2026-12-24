@@ -2,7 +2,8 @@
   Two sets of the same colour names. "Kertas" (light) is ruled paper, "Karbon" (dark) is carbon paper.
   Blue always means money in, red means money out, and the highlighter marks what is being filled in.
 -->
-<ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+<ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:charts="using:LocalCashbook.App.Charts">
   <ResourceDictionary.ThemeDictionaries>
 
     <ResourceDictionary x:Key="Light">
@@ -34,6 +35,12 @@
       <!-- The names that Avalonia uses for the list below a drop-down -->
       <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#FFFFFF" />
       <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#A9B7D3" />
+
+      <!-- Large areas of colour, which look better a little softer than text -->
+      <SolidColorBrush x:Key="BlueFill" Color="#2A3FB5" />
+      <SolidColorBrush x:Key="RedFill" Color="#BE1E2D" />
+      <SolidColorBrush x:Key="Curtain" Color="#8017203A" />
+      <charts:ChartColors x:Key="ChartColors" Page="{StaticResource Page}" Ink="{StaticResource Ink}" MutedInk="{StaticResource MutedInk}" Rule="{StaticResource Rule}" Edge="{StaticResource Edge}" Hover="{StaticResource Hover}" Income="{StaticResource BlueFill}" Expense="{StaticResource RedFill}" />
     </ResourceDictionary>
 
     <ResourceDictionary x:Key="Dark">
@@ -64,6 +71,12 @@
 
       <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#171C2F" />
       <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#4C587C" />
+
+      <!-- Large areas of colour, which look better a little softer than text -->
+      <SolidColorBrush x:Key="BlueFill" Color="#8296F2" />
+      <SolidColorBrush x:Key="RedFill" Color="#F0706C" />
+      <SolidColorBrush x:Key="Curtain" Color="#99000000" />
+      <charts:ChartColors x:Key="ChartColors" Page="{StaticResource Page}" Ink="{StaticResource Ink}" MutedInk="{StaticResource MutedInk}" Rule="{StaticResource Rule}" Edge="{StaticResource Edge}" Hover="{StaticResource Hover}" Income="{StaticResource BlueFill}" Expense="{StaticResource RedFill}" />
     </ResourceDictionary>
 
   </ResourceDictionary.ThemeDictionaries>

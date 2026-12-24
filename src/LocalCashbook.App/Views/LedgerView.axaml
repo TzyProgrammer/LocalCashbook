@@ -23,13 +23,13 @@
           <c:Icon Data="{x:Static c:Icons.Previous}" />
         </Button>
         <TextBlock Classes="label" FontSize="16" MinWidth="124" TextAlignment="Center" Text="{Binding PeriodText}" VerticalAlignment="Center" />
-        <Button Classes="icon page" Command="{Binding NextMonthCommand}" ToolTip.Tip="{x:Static app:LedgerStrings.NextMonth}" AutomationProperties.Name="{x:Static app:LedgerStrings.NextMonth}">
+        <Button Classes="icon page" Classes.end="{Binding IsLatest}" Command="{Binding NextMonthCommand}" ToolTip.Tip="{x:Static app:LedgerStrings.NextMonth}" AutomationProperties.Name="{x:Static app:LedgerStrings.NextMonth}">
           <c:Icon Data="{x:Static c:Icons.Next}" />
         </Button>
       </StackPanel>
       <ComboBox Grid.Column="3" Classes="filter" MinWidth="148" MaxWidth="180" ItemsSource="{Binding WalletFilters}" SelectedItem="{Binding WalletFilter}" DisplayMemberBinding="{Binding Text}" AutomationProperties.Name="{x:Static app:LedgerStrings.FilterWallet}" />
       <ComboBox Grid.Column="4" Classes="filter" MinWidth="124" ItemsSource="{x:Static vm:TypeOption.Choices}" SelectedItem="{Binding TypeFilter}" DisplayMemberBinding="{Binding Text}" AutomationProperties.Name="{x:Static app:LedgerStrings.FilterType}" />
-      <TextBox Name="SearchBox" Grid.Column="5" Classes="search" MaxLength="80" Text="{Binding Search}" PlaceholderText="{x:Static app:LedgerStrings.SearchPlaceholder}" ToolTip.Tip="Ctrl + F" AutomationProperties.Name="{x:Static app:LedgerStrings.Search}">
+      <TextBox Name="SearchBox" Grid.Column="5" Classes="field search" MaxLength="80" Text="{Binding Search}" PlaceholderText="{x:Static app:LedgerStrings.SearchPlaceholder}" ToolTip.Tip="Ctrl + F" AutomationProperties.Name="{x:Static app:LedgerStrings.Search}">
         <TextBox.InnerLeftContent>
           <c:Icon Margin="12,0,0,0" Foreground="{DynamicResource MutedInk}" Data="{x:Static c:Icons.Search}" />
         </TextBox.InnerLeftContent>
@@ -44,12 +44,13 @@
     <!-- What just happened, and what can be done -->
     <DockPanel Grid.Row="1">
       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
-        <Button Classes="primary" Content="{x:Static app:LedgerStrings.Save}" Command="{Binding SaveCommand}" IsVisible="{Binding CanSave}" />
+        <Button Classes="primary" Content="{x:Static app:CommonStrings.Save}" Command="{Binding SaveCommand}" IsVisible="{Binding CanSave}" />
         <Button Classes="text" Content="{x:Static app:LedgerStrings.Undo}" Command="{Binding UndoCommand}" IsVisible="{Binding CanUndo}" ToolTip.Tip="Ctrl + Z" />
         <Button Classes="text" Content="{x:Static app:LedgerStrings.Edit}" Command="{Binding EditCommand}" IsVisible="{Binding HasSelection}" />
         <Button Classes="text danger" Content="{x:Static app:LedgerStrings.Delete}" Command="{Binding DeleteCommand}" IsVisible="{Binding HasSelection}" />
-        <Button Classes="text" Content="{x:Static app:LedgerStrings.Cancel}" Command="{Binding StartEntryCommand}" IsVisible="{Binding Draft.IsEditing}" />
+        <Button Classes="text" Content="{x:Static app:CommonStrings.Cancel}" Command="{Binding StartEntryCommand}" IsVisible="{Binding Draft.IsEditing}" />
         <Button Classes.active="{Binding Draft.IsTransfer}" Content="{x:Static app:LedgerStrings.WriteTransfer}" Command="{Binding StartTransferCommand}" ToolTip.Tip="Ctrl + T" />
+        <Button Content="{x:Static app:ReconcileStrings.Title}" Command="{Binding ReconcileCommand}" />
       </StackPanel>
       <TextBlock Classes="message" Classes.error="{Binding IsProblem}" Text="{Binding Message}" AutomationProperties.LiveSetting="Polite" />
     </DockPanel>
@@ -69,7 +70,7 @@
     <!-- The yellow line. Enter goes from left to right, and saves at the end. -->
     <Border Name="DraftLine" Grid.Row="3" Classes="draft">
       <c:LedgerLine>
-        <TextBox Name="DateBox" Classes="draft" MaxLength="20" Text="{Binding Draft.DateInput}" AutomationProperties.Name="{x:Static app:LedgerStrings.Date}" />
+        <TextBox Name="DateBox" c:SelectOnClick.IsEnabled="True" Classes="draft" MaxLength="20" Text="{Binding Draft.DateInput}" AutomationProperties.Name="{x:Static app:LedgerStrings.Date}" />
         <TextBox Name="CategoryBox" Grid.Column="1" Classes="draft strong" MaxLength="40" IsVisible="{Binding !Draft.IsTransfer}" Text="{Binding Draft.CategoryInput}" PlaceholderText="{x:Static app:LedgerStrings.Category}" AutomationProperties.Name="{x:Static app:LedgerStrings.Category}" />
         <Popup Grid.Column="1" PlacementTarget="CategoryBox" Placement="BottomEdgeAlignedLeft" VerticalOffset="4" ShouldUseOverlayLayer="True" IsOpen="{Binding Draft.IsChoosing}">
           <Border Classes="suggestions">
@@ -78,13 +79,13 @@
         </Popup>
         <TextBox Name="NoteBox" Grid.Column="2" Classes="draft" MaxLength="200" IsVisible="{Binding !Draft.IsTransfer}" Text="{Binding Draft.Note}" PlaceholderText="{x:Static app:LedgerStrings.Note}" AutomationProperties.Name="{x:Static app:LedgerStrings.Note}" />
         <ComboBox Name="WalletBox" Grid.Column="3" Classes="draft" IsVisible="{Binding !Draft.IsTransfer}" ItemsSource="{Binding Draft.Wallets}" SelectedItem="{Binding Draft.Wallet}" DisplayMemberBinding="{Binding Name}" AutomationProperties.Name="{x:Static app:LedgerStrings.Wallet}" />
-        <TextBox Name="IncomeBox" Grid.Column="4" Classes="draft strong amount income" MaxLength="24" IsVisible="{Binding !Draft.IsTransfer}" Text="{Binding Draft.IncomeInput}" PlaceholderText="0" AutomationProperties.Name="{x:Static app:LedgerStrings.IncomeAmount}" />
-        <TextBox Name="ExpenseBox" Grid.Column="5" Classes="draft strong amount expense" MaxLength="24" IsVisible="{Binding !Draft.IsTransfer}" Text="{Binding Draft.ExpenseInput}" PlaceholderText="0" AutomationProperties.Name="{x:Static app:LedgerStrings.ExpenseAmount}" />
+        <TextBox Name="IncomeBox" c:SelectOnClick.IsEnabled="True" Grid.Column="4" Classes="draft strong amount income" MaxLength="24" IsVisible="{Binding !Draft.IsTransfer}" Text="{Binding Draft.IncomeInput}" PlaceholderText="0" AutomationProperties.Name="{x:Static app:LedgerStrings.IncomeAmount}" />
+        <TextBox Name="ExpenseBox" c:SelectOnClick.IsEnabled="True" Grid.Column="5" Classes="draft strong amount expense" MaxLength="24" IsVisible="{Binding !Draft.IsTransfer}" Text="{Binding Draft.ExpenseInput}" PlaceholderText="0" AutomationProperties.Name="{x:Static app:LedgerStrings.ExpenseAmount}" />
 
         <TextBlock Grid.Column="1" Classes="cell label" IsVisible="{Binding Draft.IsTransfer}" Text="{x:Static app:LedgerStrings.Transfer}" />
-        <TextBox Name="TransferAmountBox" Grid.Column="2" Classes="draft" MaxLength="24" IsVisible="{Binding Draft.IsTransfer}" Text="{Binding Draft.TransferInput}" PlaceholderText="{x:Static app:LedgerStrings.TransferAmountPlaceholder}" AutomationProperties.Name="{x:Static app:LedgerStrings.TransferAmount}" />
+        <TextBox Name="TransferAmountBox" c:SelectOnClick.IsEnabled="True" Grid.Column="2" Classes="draft" MaxLength="24" IsVisible="{Binding Draft.IsTransfer}" Text="{Binding Draft.TransferInput}" PlaceholderText="{x:Static app:LedgerStrings.TransferAmountPlaceholder}" AutomationProperties.Name="{x:Static app:LedgerStrings.TransferAmount}" />
         <ComboBox Name="RouteBox" Grid.Column="3" Grid.ColumnSpan="2" Classes="draft" IsVisible="{Binding Draft.IsTransfer}" ItemsSource="{Binding Draft.Routes}" SelectedItem="{Binding Draft.Route}" DisplayMemberBinding="{Binding Text}" AutomationProperties.Name="{x:Static app:LedgerStrings.RouteLabel}" />
-        <TextBox Name="FeeBox" Grid.Column="5" Classes="draft strong amount expense" MaxLength="24" IsVisible="{Binding Draft.IsTransfer}" Text="{Binding Draft.FeeInput}" PlaceholderText="{x:Static app:LedgerStrings.FeePlaceholder}" AutomationProperties.Name="{x:Static app:LedgerStrings.Fee}" />
+        <TextBox Name="FeeBox" c:SelectOnClick.IsEnabled="True" Grid.Column="5" Classes="draft strong amount expense" MaxLength="24" IsVisible="{Binding Draft.IsTransfer}" Text="{Binding Draft.FeeInput}" PlaceholderText="{x:Static app:LedgerStrings.FeePlaceholder}" AutomationProperties.Name="{x:Static app:LedgerStrings.Fee}" />
 
         <TextBlock Grid.Column="6" Classes="cell amount preview" Text="{Binding BalancePreview}" />
       </c:LedgerLine>

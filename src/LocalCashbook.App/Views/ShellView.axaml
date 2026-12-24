@@ -5,31 +5,45 @@
              xmlns:vm="using:LocalCashbook.App.ViewModels"
              x:Class="LocalCashbook.App.Views.ShellView"
              x:DataType="vm:ShellViewModel">
-  <Grid ColumnDefinitions="228,*">
-    <Border Background="{DynamicResource Spine}" Padding="12,20,0,16">
-      <DockPanel>
-        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="10" Margin="8,0,12,20">
-          <c:BookMark Width="26" Height="28" />
-          <TextBlock Classes="brand" Text="{x:Static app:CommonStrings.AppName}" />
-        </StackPanel>
-        <Button DockPanel.Dock="Bottom" Classes="menu" Command="{Binding LockCommand}" ToolTip.Tip="Ctrl + L">
-          <StackPanel Orientation="Horizontal" Spacing="12">
-            <c:Icon Data="{x:Static c:Icons.Lock}" />
-            <TextBlock Text="{x:Static app:ShellStrings.LockNow}" VerticalAlignment="Center" />
+  <Panel>
+    <Grid Name="Pages" ColumnDefinitions="228,*">
+      <Border Background="{DynamicResource Spine}" Padding="12,20,0,16">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="10" Margin="8,0,12,20">
+            <c:BookMark Width="26" Height="28" />
+            <TextBlock Classes="brand" Text="{x:Static app:CommonStrings.AppName}" />
           </StackPanel>
-        </Button>
-        <ListBox Classes="menu" ItemsSource="{Binding Pages}" SelectedItem="{Binding Current}" SelectionMode="AlwaysSelected" AutomationProperties.Name="{x:Static app:ShellStrings.Menu}">
-          <ListBox.ItemTemplate>
-            <DataTemplate DataType="vm:PageLink">
-              <StackPanel Orientation="Horizontal" Spacing="12">
-                <c:Icon Data="{Binding Icon}" />
-                <TextBlock Text="{Binding Title}" VerticalAlignment="Center" />
-              </StackPanel>
-            </DataTemplate>
-          </ListBox.ItemTemplate>
-        </ListBox>
-      </DockPanel>
+          <Button DockPanel.Dock="Bottom" Classes="menu" Command="{Binding LockCommand}" ToolTip.Tip="Ctrl + L" AutomationProperties.Name="{x:Static app:ShellStrings.LockNow}">
+            <StackPanel Orientation="Horizontal" Spacing="12">
+              <c:Icon Data="{x:Static c:Icons.Lock}" />
+              <TextBlock Text="{x:Static app:ShellStrings.LockNow}" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <ListBox Classes="menu" ItemsSource="{Binding Pages}" SelectedItem="{Binding Current}" SelectionMode="AlwaysSelected" AutomationProperties.Name="{x:Static app:ShellStrings.Menu}">
+            <ListBox.Styles>
+              <Style Selector="ListBoxItem" x:DataType="vm:PageLink">
+                <Setter Property="AutomationProperties.Name" Value="{Binding Title}" />
+              </Style>
+            </ListBox.Styles>
+            <ListBox.ItemTemplate>
+              <DataTemplate DataType="vm:PageLink">
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                  <c:Icon Data="{Binding Icon}" />
+                  <TextBlock Text="{Binding Title}" VerticalAlignment="Center" />
+                </StackPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </DockPanel>
+      </Border>
+      <ContentControl Grid.Column="1" Margin="28,20,28,28" Content="{Binding Current.Content}" ClipToBounds="False" />
+    </Grid>
+
+    <!-- A question lies on top of everything else until it has been answered. -->
+    <Border Classes="curtain" IsVisible="{Binding Dialog, Converter={x:Static ObjectConverters.IsNotNull}}">
+      <Border Classes="dialog" KeyboardNavigation.TabNavigation="Cycle">
+        <ContentControl Content="{Binding Dialog}" ClipToBounds="False" />
+      </Border>
     </Border>
-    <ContentControl Grid.Column="1" Margin="28,20,28,28" Content="{Binding Current.Content}" ClipToBounds="False" />
-  </Grid>
+  </Panel>
 </UserControl>

@@ -1,12 +1,12 @@
-<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="using:LocalCashbook.App.Controls">
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="using:LocalCashbook.App.Controls" xmlns:charts="using:LocalCashbook.App.Charts">
 
   <Style Selector="Window">
     <Setter Property="Background" Value="{DynamicResource Page}" />
     <Setter Property="Foreground" Value="{DynamicResource Ink}" />
   </Style>
 
-  <!-- The focus ring of a button is drawn just outside it, so the screen around it must not cut it off. -->
-  <Style Selector=":is(UserControl)">
+  <!-- The focus ring of a button is drawn just outside it, so neither the button nor the screen around it may cut it off. -->
+  <Style Selector=":is(UserControl), Button">
     <Setter Property="ClipToBounds" Value="False" />
   </Style>
 
@@ -24,6 +24,34 @@
   </Style>
   <Style Selector="TextBlock.large">
     <Setter Property="FontSize" Value="28" />
+  </Style>
+  <Style Selector="TextBlock.heading">
+    <Setter Property="FontSize" Value="16" />
+    <Setter Property="FontWeight" Value="Bold" />
+  </Style>
+  <Style Selector="TextBlock.heading.large">
+    <Setter Property="FontSize" Value="20" />
+  </Style>
+  <Style Selector="TextBlock.small">
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="Foreground" Value="{DynamicResource MutedInk}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+    <Setter Property="Margin" Value="0,2,0,0" />
+  </Style>
+  <Style Selector="TextBlock.figure">
+    <Setter Property="FontSize" Value="34" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="FontFeatures" Value="tnum" />
+    <Setter Property="LetterSpacing" Value="-0.34" />
+  </Style>
+  <Style Selector="TextBlock.figure.long">
+    <Setter Property="FontSize" Value="28" />
+  </Style>
+  <Style Selector="TextBlock.operator">
+    <Setter Property="FontSize" Value="28" />
+    <Setter Property="Foreground" Value="{DynamicResource MutedInk}" />
+    <Setter Property="VerticalAlignment" Value="Bottom" />
+    <Setter Property="Margin" Value="0,0,0,3" />
   </Style>
   <Style Selector="TextBlock.lead">
     <Setter Property="FontSize" Value="15" />
@@ -144,7 +172,7 @@
     <Setter Property="Height" Value="44" />
     <Setter Property="Foreground" Value="{DynamicResource Ink}" />
   </Style>
-  <Style Selector="Button.icon:disabled /template/ ContentPresenter#PART_ContentPresenter">
+  <Style Selector="Button.icon:disabled /template/ ContentPresenter#PART_ContentPresenter, Button.icon.end /template/ ContentPresenter#PART_ContentPresenter, Button.icon.end:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.icon.end:pressed /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="Foreground" Value="{DynamicResource Edge}" />
   </Style>
@@ -256,6 +284,13 @@
     <Setter Property="CornerRadius" Value="6" />
   </Style>
 
+  <!-- The same blue edge as a text field, instead of the colour that comes with the theme -->
+  <Style Selector="ComboBox:focus-visible /template/ Border#HighlightBackground">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Blue}" />
+    <Setter Property="BorderThickness" Value="2" />
+  </Style>
+
   <!-- What is shown in the ledger -->
   <Style Selector="ComboBox.filter">
     <Setter Property="Height" Value="44" />
@@ -269,10 +304,10 @@
     <Setter Property="Background" Value="{DynamicResource Selection}" />
     <Setter Property="BorderBrush" Value="{DynamicResource Edge}" />
   </Style>
-  <Style Selector="TextBox.search">
+  <Style Selector="TextBox.field">
     <Setter Property="Height" Value="44" />
     <Setter Property="MinWidth" Value="0" />
-    <Setter Property="Padding" Value="8,0,12,0" />
+    <Setter Property="Padding" Value="12,0" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
     <Setter Property="CornerRadius" Value="6" />
     <Setter Property="Foreground" Value="{DynamicResource Ink}" />
@@ -283,17 +318,21 @@
     <Setter Property="BorderBrush" Value="{DynamicResource Edge}" />
     <Setter Property="BorderThickness" Value="1" />
   </Style>
-  <Style Selector="TextBox.search /template/ TextBlock#PART_Placeholder">
+  <Style Selector="TextBox.field /template/ TextBlock#PART_Placeholder">
     <Setter Property="Opacity" Value="1" />
   </Style>
-  <Style Selector="TextBox.search:pointerover /template/ Border#PART_BorderElement">
+  <Style Selector="TextBox.field:pointerover /template/ Border#PART_BorderElement">
     <Setter Property="Background" Value="{DynamicResource Page}" />
     <Setter Property="BorderBrush" Value="{DynamicResource Edge}" />
   </Style>
-  <Style Selector="TextBox.search:focus /template/ Border#PART_BorderElement">
+  <Style Selector="TextBox.field:focus /template/ Border#PART_BorderElement">
     <Setter Property="Background" Value="{DynamicResource Page}" />
     <Setter Property="BorderBrush" Value="{DynamicResource Blue}" />
     <Setter Property="BorderThickness" Value="2" />
+  </Style>
+
+  <Style Selector="TextBox.field.search">
+    <Setter Property="Padding" Value="8,0,12,0" />
   </Style>
 
   <!-- The yellow line of the ledger. Its fields only have a line below them, until they get the keyboard. -->
@@ -357,10 +396,6 @@
   <Style Selector="ComboBox.draft:pointerover /template/ Border#Background, ComboBox.draft:pressed /template/ Border#Background">
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderBrush" Value="{DynamicResource HighlightRule}" />
-  </Style>
-  <Style Selector="ComboBox.draft:focus-visible /template/ Border#Background">
-    <Setter Property="BorderBrush" Value="{DynamicResource Blue}" />
-    <Setter Property="BorderThickness" Value="2" />
   </Style>
   <Style Selector="TextBlock.preview">
     <Setter Property="Foreground" Value="{DynamicResource HighlightMutedInk}" />
@@ -452,12 +487,18 @@
 
   <!-- The ledger itself -->
   <Style Selector="TextBlock.cell, Border.header.ledger TextBlock, Border.total.ledger TextBlock">
-    <Setter Property="Margin" Value="12,0" />
+    <Setter Property="Margin" Value="12,0,6,0" />
     <Setter Property="VerticalAlignment" Value="Center" />
     <Setter Property="TextTrimming" Value="CharacterEllipsis" />
   </Style>
+  <Style Selector="TextBlock.cell.amount, Border.header.ledger TextBlock.amount, Border.total.ledger TextBlock.amount">
+    <Setter Property="Margin" Value="6,0,12,0" />
+  </Style>
   <Style Selector="Border.draft TextBlock.cell">
-    <Setter Property="Margin" Value="12,1.5,12,0" />
+    <Setter Property="Margin" Value="12,1.5,6,0" />
+  </Style>
+  <Style Selector="Border.draft TextBlock.cell.amount">
+    <Setter Property="Margin" Value="6,1.5,12,0" />
   </Style>
   <Style Selector="Border.header.ledger TextBlock.income">
     <Setter Property="Foreground" Value="{DynamicResource Blue}" />
@@ -506,6 +547,84 @@
   </Style>
   <Style Selector="Border.line.edited TextBlock.muted">
     <Setter Property="Foreground" Value="{DynamicResource HighlightMutedInk}" />
+  </Style>
+
+  <!-- Smaller tables. The tall ones have room for a button or a field in every line. -->
+  <Style Selector="StackPanel.table">
+    <Setter Property="TextElement.FontSize" Value="13" />
+  </Style>
+  <Style Selector="StackPanel.table TextBlock">
+    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+  </Style>
+  <Style Selector="StackPanel.table Border.header, StackPanel.table Border.line">
+    <Setter Property="Height" Value="34" />
+  </Style>
+  <Style Selector="StackPanel.table.tall">
+    <Setter Property="TextElement.FontSize" Value="14" />
+  </Style>
+  <Style Selector="StackPanel.table.tall Border.header, StackPanel.table.tall Border.line">
+    <Setter Property="Height" Value="44" />
+  </Style>
+  <Style Selector="StackPanel.table TextBox.draft, StackPanel.table ComboBox.draft">
+    <Setter Property="Margin" Value="6,0" />
+  </Style>
+  <Style Selector="StackPanel.table Button.link">
+    <Setter Property="Height" Value="NaN" />
+    <Setter Property="HorizontalAlignment" Value="Right" />
+    <Setter Property="VerticalAlignment" Value="Stretch" />
+    <Setter Property="Padding" Value="7,0" />
+    <Setter Property="Margin" Value="0,0,3,0" />
+    <Setter Property="FocusAdorner">
+      <FocusAdornerTemplate>
+        <Border Margin="0,4" BorderBrush="{DynamicResource Blue}" BorderThickness="2" CornerRadius="6" />
+      </FocusAdornerTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="StackPanel.table StackPanel > Button.link:not(:nth-last-child(1))">
+    <Setter Property="Margin" Value="0" />
+  </Style>
+
+  <!-- A page that is longer than the window. The scroll bar gets the space next to the page. -->
+  <Style Selector="ScrollViewer.page">
+    <Setter Property="Margin" Value="0,0,-28,-28" />
+    <Setter Property="Padding" Value="0,0,28,28" />
+  </Style>
+  <Style Selector="Border.section">
+    <Setter Property="BorderBrush" Value="{DynamicResource Ink}" />
+    <Setter Property="BorderThickness" Value="0,1.5,0,0" />
+    <Setter Property="Padding" Value="0,12,0,0" />
+  </Style>
+
+  <!-- Charts, and the squares that explain their colours -->
+  <Style Selector=":is(charts|Chart)">
+    <Setter Property="Colors" Value="{DynamicResource ChartColors}" />
+  </Style>
+  <Style Selector="charts|ShareBar">
+    <Setter Property="Fill" Value="{DynamicResource RedFill}" />
+  </Style>
+  <Style Selector="Border.key">
+    <Setter Property="Width" Value="10" />
+    <Setter Property="Height" Value="10" />
+    <Setter Property="CornerRadius" Value="2" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Border.key.income">
+    <Setter Property="Background" Value="{DynamicResource BlueFill}" />
+  </Style>
+  <Style Selector="Border.key.expense">
+    <Setter Property="Background" Value="{DynamicResource RedFill}" />
+  </Style>
+
+  <!-- A question in front of everything else -->
+  <Style Selector="Border.curtain">
+    <Setter Property="Background" Value="{DynamicResource Curtain}" />
+  </Style>
+  <Style Selector="Border.dialog">
+    <Setter Property="Background" Value="{DynamicResource Page}" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="32,28" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
 
   <!-- The menu on the spine of the book -->

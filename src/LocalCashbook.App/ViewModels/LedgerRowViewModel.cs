@@ -31,7 +31,7 @@ public sealed partial class LedgerRowViewModel(Entry entry, string dateText, str
     public string Title => Entry.Note.Length > 0 ? Entry.Note : Entry.Type == EntryType.Transfer ? Wallet : Category;
 
     /// <summary>The whole line, for a screen reader.</summary>
-    public string Description => $"{Core.Rules.DateText.DayAndMonth(Entry.Date)}, {Category}, {Title}, {Wallet}, {LedgerStrings.Rupiah(Entry.Amount)}";
+    public string Description => $"{Core.Rules.DateText.DayAndMonth(Entry.Date)}, {Category}, {Title}, {Wallet}, {CommonStrings.Rupiah(Entry.Amount)}";
 
     /// <summary>Whether this line is being changed in the yellow line.</summary>
     [ObservableProperty]

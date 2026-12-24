@@ -14,6 +14,7 @@ public sealed partial class LedgerViewModel : ObservableObject
 {
     private readonly ILedger _ledger;
     private readonly ICatalog _catalog;
+    private readonly IDialogs _dialogs;
     private readonly TimeProvider _time;
 
     private Dictionary<long, string> _walletNames = [];
@@ -27,10 +28,11 @@ public sealed partial class LedgerViewModel : ObservableObject
     // Where the keyboard goes when the page appears. Coming back from another page leaves it in the menu.
     private LedgerField? _waitingFocus = LedgerField.Category;
 
-    public LedgerViewModel(ILedger ledger, ICatalog catalog, TimeProvider time)
+    public LedgerViewModel(ILedger ledger, ICatalog catalog, IDialogs dialogs, TimeProvider time)
     {
         _ledger = ledger;
         _catalog = catalog;
+        _dialogs = dialogs;
         _time = time;
         Draft = new DraftViewModel(time);
         Month = Period.MonthOf(time.Today()).From;
@@ -47,8 +49,7 @@ public sealed partial class LedgerViewModel : ObservableObject
 
     /// <summary>The first day of the month on the screen.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(PeriodText))]
-    [NotifyCanExecuteChangedFor(nameof(NextMonthCommand))]
+    [NotifyPropertyChangedFor(nameof(PeriodText), nameof(IsLatest))]
     public partial DateOnly Month { get; private set; }
 
     [ObservableProperty]
@@ -96,6 +97,9 @@ public sealed partial class LedgerViewModel : ObservableObject
     public partial bool IsProblem { get; private set; }
 
     public bool IsSearching => Search.Trim().Length > 0;
+
+    /// <summary>Whether only the future comes next.</summary>
+    public bool IsLatest => Month.AddMonths(1) > _time.Today();
 
     public string PeriodText => IsSearching ? LedgerStrings.AllMonths : DateText.Month(Month);
 
@@ -215,7 +219,7 @@ public sealed partial class LedgerViewModel : ObservableObject
         }
         catch (IOException)
         {
-            Notify(LedgerStrings.NotWritten, isProblem: true);
+            Notify(CommonStrings.NotWritten, isProblem: true);
             return;
         }
         catch (VaultLockedException)
@@ -330,6 +334,17 @@ public sealed partial class LedgerViewModel : ObservableObject
 
     private bool CanStartTransfer() => Draft.Routes.Count > 0;
 
+    // Without this, the button would turn grey behind the question.
+    [RelayCommand(AllowConcurrentExecutions = true)]
+    private async Task ReconcileAsync()
+    {
+        if (await ReconcileViewModel.AskAsync(_catalog, _dialogs))
+        {
+            await LoadAsync();
+            Notify(ReconcileStrings.Done);
+        }
+    }
+
     [RelayCommand]
     private void StartSearch() => RequestFocus(LedgerField.Search);
 
@@ -340,16 +355,20 @@ public sealed partial class LedgerViewModel : ObservableObject
         StartEntry();
     }
 
-    [RelayCommand(CanExecute = nameof(CanGoBack))]
+    [RelayCommand(CanExecute = nameof(CanChangeMonth))]
     private void PreviousMonth() => Month = Month.AddMonths(-1);
 
-    private bool CanGoBack() => !IsSearching;
+    // Stays enabled at the end, because a button that gets disabled loses the keyboard.
+    [RelayCommand(CanExecute = nameof(CanChangeMonth))]
+    private void NextMonth()
+    {
+        if (!IsLatest)
+        {
+            Month = Month.AddMonths(1);
+        }
+    }
 
-    [RelayCommand(CanExecute = nameof(CanGoForward))]
-    private void NextMonth() => Month = Month.AddMonths(1);
-
-    // There is nothing to see in the future.
-    private bool CanGoForward() => !IsSearching && Month.AddMonths(1) <= _time.Today();
+    private bool CanChangeMonth() => !IsSearching;
 
     partial void OnMonthChanged(DateOnly value)
     {
@@ -506,7 +525,7 @@ public sealed partial class LedgerViewModel : ObservableObject
         }
         catch (IOException)
         {
-            Notify(LedgerStrings.NotWritten, isProblem: true);
+            Notify(CommonStrings.NotWritten, isProblem: true);
             return false;
         }
         catch (VaultLockedException)

@@ -1,3 +1,4 @@
+using LocalCashbook.Core.Contracts;
 using LocalCashbook.Core.Rules;
 
 namespace LocalCashbook.Core.Tests.Rules;
@@ -33,6 +34,7 @@ public class DateTextTests
     [InlineData("5 ma")]
     [InlineData("xyz 18")]
     [InlineData("18 Maret 0000")]
+    [InlineData("18 Maret 1999")]
     [InlineData("1/2/3/4")]
     public void Refuses_what_is_not_a_date(string text) => Assert.Null(DateText.Parse(text, March, Today));
 
@@ -51,7 +53,21 @@ public class DateTextTests
         Assert.Equal("18 Mar 27", DateText.Compact(Today));
         Assert.Equal("Kamis, 18 Maret", DateText.DayAndMonth(Today));
         Assert.Equal("Maret 2027", DateText.Month(Today));
+        Assert.Equal(("18 Maret", "18 Mar"), (DateText.DateAndMonth(Today), DateText.DateAndShortMonth(Today)));
+        Assert.Equal(("18", "Maret", "Mar", "2027"), (DateText.DayNumber(Today), DateText.MonthName(Today), DateText.ShortMonth(Today), DateText.Year(Today)));
     }
+
+    [Theory]
+    [InlineData("2027-02-01", "2027-02-28", "Februari")]
+    [InlineData("2026-12-01", "2026-12-31", "Desember 2026")]
+    [InlineData("2027-02-01", "2027-02-18", "1 sampai 18 Februari")]
+    [InlineData("2026-12-01", "2026-12-06", "1 sampai 6 Desember 2026")]
+    [InlineData("2027-01-25", "2027-02-03", "25 Januari sampai 3 Februari")]
+    [InlineData("2026-12-25", "2027-01-03", "25 Desember 2026 sampai 3 Januari 2027")]
+    [InlineData("2027-02-18", "2027-02-18", "18 Februari")]
+    [InlineData("2026-01-01", "2026-12-31", "tahun 2026")]
+    public void Describes_a_period_without_a_year_that_is_already_known(string from, string to, string expected) =>
+        Assert.Equal(expected, DateText.Range(new Period(DateOnly.Parse(from, null), DateOnly.Parse(to, null)), knownYear: 2027));
 
     [Fact]
     public void Every_day_can_be_read_back_from_what_is_written()

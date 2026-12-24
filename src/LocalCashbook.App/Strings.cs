@@ -1,6 +1,7 @@
 using System.Globalization;
 using LocalCashbook.Core.Contracts;
 using LocalCashbook.Core.Rules;
+using LocalCashbook.Core.Storage;
 
 // Every word on the screen lives in this file, grouped by screen, so the wording can be checked in one place.
 namespace LocalCashbook.App;
@@ -8,10 +9,14 @@ namespace LocalCashbook.App;
 internal static class CommonStrings
 {
     public const string AppName = "LocalCashbook";
+    public const string WindowTitle = DataFolder.IsForDevelopment ? $"{AppName} (data uji coba)" : AppName;
     public const string Back = "Kembali";
     public const string Next = "Lanjut";
     public const string Close = "Tutup";
     public const string Total = "Jumlah";
+    public const string Save = "Simpan";
+    public const string Cancel = "Batal";
+    public const string NotWritten = "Belum tersimpan karena datanya gagal ditulis. Periksa sisa ruang di laptop, lalu coba lagi.";
     public const string Cut = "Potong";
     public const string Copy = "Salin";
     public const string Paste = "Tempel";
@@ -24,6 +29,8 @@ internal static class CommonStrings
 
     public static string Crash(string logPath) =>
         $"Terjadi kesalahan, jadi aplikasi ditutup. Transaksi yang sudah tersimpan tetap aman.\n\nCatatan kesalahannya ada di:\n{logPath}";
+
+    public static string Rupiah(long amount) => $"Rp{AmountText.Format(amount)}";
 
     public static string WalletKind(WalletKind kind) => kind switch
     {
@@ -78,7 +85,7 @@ internal static class LockStrings
     public const string Password = "Kata sandi";
     public static readonly string PasswordPlaceholder = $"Minimal {PasswordRules.MinimumLength} karakter";
     public const string PasswordMissing = "Ketik kata sandinya dulu.";
-    public static readonly string PasswordWrong = $"Kata sandi salah. Periksa Caps Lock, lalu coba lagi. Setelah {Core.Storage.Vault.AttemptsBeforePause} kali salah, ada jeda 1 menit.";
+    public static readonly string PasswordWrong = $"Kata sandi salah. Periksa Caps Lock, lalu coba lagi. Setelah {Vault.AttemptsBeforePause} kali salah, ada jeda 1 menit.";
     public const string Open = "Buka buku kas";
     public const string UseRecoveryKey = "Lupa kata sandi? Pakai kunci pemulihan";
     public const string UsePassword = "Kembali memakai kata sandi";
@@ -110,7 +117,7 @@ internal static class LockStrings
 
     public static string Paused(TimeSpan left) => string.Create(
         CultureInfo.InvariantCulture,
-        $"Kata sandi sudah {Core.Storage.Vault.AttemptsBeforePause} kali salah. Coba lagi dalam {Math.Ceiling(left.TotalSeconds):0} detik.");
+        $"Kata sandi sudah {Vault.AttemptsBeforePause} kali salah. Coba lagi dalam {Math.Ceiling(left.TotalSeconds):0} detik.");
 }
 
 internal static class ShellStrings
@@ -124,6 +131,191 @@ internal static class ShellStrings
     public const string LockNow = "Kunci sekarang";
 
     public const string ComingSoon = "Layar ini dibuat di tahap berikutnya.";
+}
+
+internal static class PeriodStrings
+{
+    public const string Mode = "Periode";
+    public const string PerMonth = "Per bulan";
+    public const string PerYear = "Per tahun";
+    public const string AnyRange = "Rentang bebas";
+    public const string Previous = "Periode sebelumnya";
+    public const string Next = "Periode berikutnya";
+    public const string From = "Dari tanggal";
+    public const string To = "Sampai tanggal";
+    public const string Until = "sampai";
+    public const string Unreadable = "Tanggal tidak terbaca. Tulis misalnya 18, 18/3, atau 18 Maret 2027.";
+
+    public static string Reversed(DateOnly from, DateOnly to) =>
+        $"Tanggal akhir {DateText.Compact(to)} lebih awal dari tanggal awal {DateText.Compact(from)}.";
+
+    public static string NotYet(DateOnly from) => $"{DateText.Compact(from)} belum terjadi, jadi belum ada yang bisa dihitung.";
+}
+
+internal static class DashboardStrings
+{
+    public const string Income = "Masuk";
+    public const string Expense = "Keluar";
+    public const string Difference = "Selisih";
+    public const string SavingsRate = "Rasio tabungan";
+    public const string AveragePerDay = "Rata-rata keluar per hari";
+    public const string Unknown = "\u2013";
+
+    public const string PerDay = "Pengeluaran per hari";
+    public const string PerWeek = "Pengeluaran per minggu";
+    public const string PerMonth = "Pengeluaran per bulan";
+    public const string Today = "hari ini";
+    public const string NoSpending = "Belum ada pengeluaran di periode ini.";
+
+    public const string PerCategory = "Pengeluaran per kategori";
+    public const string Category = "Kategori";
+    public const string Amount = "Nominal";
+    public const string Share = "Bagian";
+    public const string Changed = "Perubahan";
+    public const string Same = "sama";
+    public const string New = "baru";
+
+    public const string Months = "Per bulan, dalam juta";
+    public const string FiveLargest = "Lima pengeluaran terbesar";
+    public const string Largest = "Pengeluaran terbesar";
+    public const string Note = "Catatan";
+    public const string Date = "Tanggal";
+
+    public static string Highest(string when, long amount) => $"Tertinggi {when}: {CommonStrings.Rupiah(amount)}";
+
+    public static string LargestCategory(string category, decimal share) => $"{category} paling besar, {AmountText.Percent(share, 0)} dari semua pengeluaran";
+
+    public static string OtherCategories(int count) => $"{AmountText.Format(count)} kategori lain";
+
+    public static string ComparedTo(string earlier) => $"Dibanding {earlier}";
+
+    public static string MoreThanBefore(long amount) => $"{AmountText.Format(amount)} lebih";
+
+    public static string LessThanBefore(long amount) => $"{AmountText.Format(amount)} kurang";
+
+    public static string Balance(long amount) => $"Saldo {AmountText.Format(amount)}";
+
+    public static string BalanceOn(DateOnly day, string wallets) => $"Per {DateText.DateAndMonth(day)}: {wallets}";
+
+    public static string UntilToday(DateOnly today) => $"*sampai tanggal {AmountText.Format(today.Day)}";
+
+    public static string Described(string what, long amount) => $"{what}: {CommonStrings.Rupiah(amount)}";
+
+    public static string WithoutSpending(string when) => $"{when}: tidak ada pengeluaran";
+
+    public static string NotYet(string when) => $"{when}: belum terjadi";
+
+    public static string DescribedMonth(string month, bool isIncome, long amount) => $"{month}, {(isIncome ? "masuk" : "keluar")} {CommonStrings.Rupiah(amount)}";
+
+    /// <summary>Dibanding 1 sampai 18 Februari, masuk naik 17,0% (Rp850.000) dan keluar sama.</summary>
+    public static string Compared(string earlier, Totals now, Totals before) =>
+        $"{ComparedTo(earlier)}, masuk {Change(now.Income, before.Income)} dan keluar {Change(now.Expense, before.Expense)}.";
+
+    public static string NothingToCompare(string earlier) => $"Belum ada catatan {earlier} untuk dibandingkan.";
+
+    public static string ChartDescription(string title, string details) => $"Grafik: {title}. {details}";
+
+    private static string Change(long now, long before)
+    {
+        if (now == before)
+        {
+            return Same;
+        }
+
+        var difference = Math.Abs(now - before);
+        var direction = now > before ? "naik" : "turun";
+        return before == 0
+            ? $"{direction} {CommonStrings.Rupiah(difference)}"
+            : $"{direction} {AmountText.Percent((decimal)difference / before)} ({CommonStrings.Rupiah(difference)})";
+    }
+}
+
+internal static class CatalogStrings
+{
+    public const string AddWallet = SetupStrings.AddWallet;
+    public const string Wallet = SetupStrings.WalletHeader;
+    public const string WalletName = SetupStrings.WalletNamePlaceholder;
+    public const string Kind = SetupStrings.KindHeader;
+    public const string OpeningBalance = SetupStrings.BalanceHeader;
+    public const string Balance = "Saldo sekarang";
+    public const string CheckedOn = "Terakhir disamakan";
+    public const string NeverChecked = "Belum pernah";
+    public const string Edit = "Ubah";
+
+    public const string Categories = "Kategori";
+    public const string CategoriesText = "Kategori yang diarsipkan hilang dari pilihan, tetapi transaksi lamanya tetap utuh.";
+    public const string Expenses = "Pengeluaran";
+    public const string Incomes = "Pemasukan";
+    public const string AddCategory = "Tambah kategori";
+    public const string Category = "Kategori";
+    public const string CategoryName = "Nama kategori";
+    public const string Usage = "Dipakai";
+    public const string Unused = "Belum dipakai";
+    public const string Archived = "Diarsipkan";
+    public const string Archive = "Arsipkan";
+    public const string Unarchive = "Pakai lagi";
+    public const string Automatic = "Terisi otomatis";
+
+    public const string AddWalletHint = "Isi saldo awal 0 kalau uangnya akan dipindahkan dari dompet lain.";
+    public const string EditWalletHint = "Mengubah saldo awal ikut mengubah semua saldo setelahnya.";
+    public const string EditCategoryHint = "Nama baru juga dipakai di semua transaksi lamanya.";
+    public const string NameMissing = "Beri nama dulu.";
+
+    public static string EditLabel(string name) => $"Ubah {name}";
+
+    public static string Used(int transactions) => transactions == 0 ? Unused : LedgerStrings.Count(transactions);
+
+    public static string WalletSaved(string name) => $"Dompet {name} tersimpan.";
+
+    public static string CategoryAdded(string name) => $"Kategori {name} ditambahkan.";
+
+    public static string CategoryRenamed(string name) => $"Nama kategorinya sekarang {name}.";
+
+    public static string CategoryArchived(string name) => $"{name} diarsipkan. Transaksi lamanya tetap ada.";
+
+    public static string CategoryUnarchived(string name) => $"{name} bisa dipilih lagi.";
+
+    public static string WalletNameTaken(string name) => $"Sudah ada dompet bernama {name}.";
+
+    public static string CategoryNameTaken(string name) => $"Kategori {name} sudah ada. Kalau sedang diarsipkan, tekan Pakai lagi di barisnya.";
+}
+
+internal static class ReconcileStrings
+{
+    public const string Title = "Samakan saldo";
+    public const string Text = "Hitung uang yang benar-benar ada di tiap dompet, lalu tulis di kolom kuning.";
+    public const string Wallet = "Dompet";
+    public const string Recorded = "Di aplikasi";
+    public const string Actual = "Sebenarnya";
+    public const string Difference = "Selisih";
+    public const string Match = "Cocok";
+    public const string NotReadable = "Belum terbaca";
+    public const string Save = "Samakan";
+    public const string Unreadable = "Ada nominal yang belum terbaca. Contoh: 94000 atau 94rb.";
+    public const string NothingToRecord = "Semua dompet sudah cocok. Tidak ada yang perlu dicatat.";
+    public const string Done = "Saldo di aplikasi sekarang sama dengan uang yang sebenarnya.";
+
+    public static string ActualIn(string wallet) => $"Uang sebenarnya di {wallet}";
+
+    public static string Missing(long amount) => $"{AmountText.Format(amount)} kurang";
+
+    public static string LeftOver(long amount) => $"{AmountText.Format(amount)} lebih";
+
+    /// <summary>What is about to be recorded, so nobody is surprised by it afterwards.</summary>
+    public static string Announcement(long missing, long leftOver)
+    {
+        var expense = $"{CommonStrings.Rupiah(missing)} sebagai pengeluaran";
+        var income = $"{CommonStrings.Rupiah(leftOver)} sebagai pemasukan";
+        return (missing, leftOver) switch
+        {
+            (0, 0) => NothingToRecord,
+            (_, 0) => WillRecord(expense),
+            (0, _) => WillRecord(income),
+            _ => WillRecord($"{expense} dan {income}"),
+        };
+
+        static string WillRecord(string what) => $"Aplikasi akan mencatat {what}, dengan kategori Tidak tercatat.";
+    }
 }
 
 internal static class LedgerStrings
@@ -158,8 +350,6 @@ internal static class LedgerStrings
     public const string SearchPlaceholder = "Cari catatan, kategori, tanggal";
     public const string ClearSearch = "Kosongkan pencarian";
 
-    public const string Save = "Simpan";
-    public const string Cancel = "Batal";
     public const string Undo = "Urungkan";
     public const string Edit = "Ubah";
     public const string Delete = "Hapus";
@@ -172,7 +362,6 @@ internal static class LedgerStrings
     public const string EditHint = "Ubah di baris kuning, lalu tekan Enter untuk menyimpan. Tekan Esc untuk batal.";
     public const string FeeSelected = "Biaya admin ini satu paket dengan transfernya, jadi keduanya diubah atau dihapus bersama.";
     public const string Undone = "Dibatalkan. Buku kas kembali seperti semula.";
-    public const string NotWritten = "Belum tersimpan karena datanya gagal ditulis. Periksa sisa ruang di laptop, lalu coba lagi.";
 
     public const string DateUnreadable = "Tanggal tidak terbaca. Tulis misalnya 18, 18/3, atau 18 Maret.";
     public const string AmountUnreadable = "Nominal tidak terbaca. Contoh: 25000, 25rb, atau 1,2jt.";
@@ -186,8 +375,6 @@ internal static class LedgerStrings
 
     private const string ConfirmHint = "Tekan Enter atau Simpan.";
 
-    public static string Rupiah(long amount) => $"Rp{AmountText.Format(amount)}";
-
     public static string Count(int transactions) => $"{AmountText.Format(transactions)} transaksi";
 
     public static string UntilDay(DateOnly date) => $"sampai {DateText.DayAndMonth(date)}";
@@ -195,7 +382,7 @@ internal static class LedgerStrings
     public static string Route(string from, string to) => $"{from} ke {to}";
 
     /// <summary>The columns for income and expenses stay empty for a transfer, so its amount goes with the note.</summary>
-    public static string TransferNote(string note, long amount) => note.Length == 0 ? Rupiah(amount) : $"{note}, {Rupiah(amount)}";
+    public static string TransferNote(string note, long amount) => note.Length == 0 ? CommonStrings.Rupiah(amount) : $"{note}, {CommonStrings.Rupiah(amount)}";
 
     /// <summary>What a transfer is usually called, so the owner does not have to write it down.</summary>
     public static string DefaultTransferNote(Wallet from, Wallet to) => (from.Kind, to.Kind) switch
@@ -206,19 +393,19 @@ internal static class LedgerStrings
         _ => "Pindah dana",
     };
 
-    public static string IncomePreview(long amount, string wallet) => $"Masuk {Rupiah(amount)} ke {wallet}. {ConfirmHint}";
+    public static string IncomePreview(long amount, string wallet) => $"Masuk {CommonStrings.Rupiah(amount)} ke {wallet}. {ConfirmHint}";
 
-    public static string ExpensePreview(long amount, string wallet) => $"Keluar {Rupiah(amount)} dari {wallet}. {ConfirmHint}";
+    public static string ExpensePreview(long amount, string wallet) => $"Keluar {CommonStrings.Rupiah(amount)} dari {wallet}. {ConfirmHint}";
 
-    public static string TransferPreview(long amount, string route, long fee) => $"Transfer {Rupiah(amount)}, {route}{WithFee(fee)}. {ConfirmHint}";
+    public static string TransferPreview(long amount, string route, long fee) => $"Transfer {CommonStrings.Rupiah(amount)}, {route}{WithFee(fee)}. {ConfirmHint}";
 
-    public static string Selected(string what, long amount, DateOnly date) => $"{what}, {Rupiah(amount)}, {DateText.DayAndMonth(date)}.";
+    public static string Selected(string what, long amount, DateOnly date) => $"{what}, {CommonStrings.Rupiah(amount)}, {DateText.DayAndMonth(date)}.";
 
     public static string Saved(string what, EntryType type, long amount, long fee) => type switch
     {
-        EntryType.Income => $"Tersimpan. {what}, masuk {Rupiah(amount)}.",
-        EntryType.Expense => $"Tersimpan. {what}, keluar {Rupiah(amount)}.",
-        _ => $"Tersimpan. {what}, {Rupiah(amount)}{WithFee(fee)}.",
+        EntryType.Income => $"Tersimpan. {what}, masuk {CommonStrings.Rupiah(amount)}.",
+        EntryType.Expense => $"Tersimpan. {what}, keluar {CommonStrings.Rupiah(amount)}.",
+        _ => $"Tersimpan. {what}, {CommonStrings.Rupiah(amount)}{WithFee(fee)}.",
     };
 
     public static string Deleted(string what) => $"{what} dihapus.";
@@ -227,11 +414,11 @@ internal static class LedgerStrings
 
     public static string DateInFuture(DateOnly date) => $"{DateText.DayAndMonth(date)} belum terjadi. Buku kas hanya mencatat yang sudah terjadi.";
 
-    public static string CategoryUnknown(string text) => $"Kategori \"{text}\" belum ada. Pilih salah satu dari daftar.";
+    public static string CategoryUnknown(string text) => $"Kategori \"{text}\" belum ada. Pilih dari daftar, atau tambahkan di halaman Dompet dan kategori.";
 
     public static string CategoryIsForExpenses(string category) => $"{category} adalah kategori pengeluaran. Tulis nominalnya di kolom Keluar.";
 
     public static string CategoryIsForIncome(string category) => $"{category} adalah kategori pemasukan. Tulis nominalnya di kolom Masuk.";
 
-    private static string WithFee(long fee) => fee == 0 ? string.Empty : $", biaya {Rupiah(fee)}";
+    private static string WithFee(long fee) => fee == 0 ? string.Empty : $", biaya {CommonStrings.Rupiah(fee)}";
 }

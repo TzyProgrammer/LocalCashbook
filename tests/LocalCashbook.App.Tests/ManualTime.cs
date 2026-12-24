@@ -1,9 +1,9 @@
 namespace LocalCashbook.App.Tests;
 
-/// <summary>A clock that only moves when a test says so.</summary>
-internal sealed class ManualTime : TimeProvider
+/// <summary>A clock that only moves when a test says so. It starts at eight in the morning.</summary>
+internal sealed class ManualTime(DateOnly today) : TimeProvider
 {
-    private DateTimeOffset _now = new(2027, 1, 1, 8, 0, 0, TimeSpan.Zero);
+    private DateTimeOffset _now = new(today, new TimeOnly(8, 0), TimeSpan.Zero);
 
     public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
 

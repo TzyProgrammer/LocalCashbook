@@ -52,4 +52,24 @@ public class AmountTextTests
     [InlineData(-1_296_000, "-1.296.000")]
     public void Writes_amounts_in_Indonesian_format(long amount, string expected) =>
         Assert.Equal(expected, AmountText.Format(amount));
+
+    [Theory]
+    [InlineData(0, "0")]
+    [InlineData(950, "950")]
+    [InlineData(500_000, "500rb")]
+    [InlineData(2_500, "2,5rb")]
+    [InlineData(1_000_000, "1jt")]
+    [InlineData(12_500_000, "12,5jt")]
+    [InlineData(-1_500_000, "-1,5jt")]
+    [InlineData(2_000_000_000, "2M")]
+    public void Writes_round_amounts_in_short(long amount, string expected) => Assert.Equal(expected, AmountText.Abbreviate(amount));
+
+    [Fact]
+    public void Rounds_millions_and_percentages_away_from_zero()
+    {
+        Assert.Equal(("5,35", "3,68", "3,7"), (AmountText.Millions(5_350_000, 2), AmountText.Millions(3_675_000, 2), AmountText.Millions(3_650_000, 1)));
+        Assert.Equal("0", AmountText.Millions(0, 2));
+        Assert.Equal(("48,9%", "74,1%", "-12,3%", "40%"), (AmountText.Percent(0.48914m), AmountText.Percent(0.7408m), AmountText.Percent(-0.1225m), AmountText.Percent(0.4015m, 0)));
+        Assert.Equal("1.250,0%", AmountText.Percent(12.5m));
+    }
 }

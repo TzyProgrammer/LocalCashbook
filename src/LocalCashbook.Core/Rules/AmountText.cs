@@ -16,6 +16,27 @@ public static partial class AmountText
 
     public static string Format(long amount) => amount.ToString("#,0", Rupiah);
 
+    /// <summary>500rb, 1,5jt, or 2M for miliar: short enough to stand next to a chart.</summary>
+    public static string Abbreviate(long amount)
+    {
+        return Math.Abs(amount) switch
+        {
+            >= 1_000_000_000 => In(1_000_000_000, "M"),
+            >= 1_000_000 => In(1_000_000, "jt"),
+            >= 1_000 => In(1_000, "rb"),
+            _ => Format(amount),
+        };
+
+        string In(int unit, string name) => ((decimal)amount / unit).ToString("0.##", Rupiah) + name;
+    }
+
+    /// <summary>Millions without a unit, such as 5,35, for a chart that names the unit in its title.</summary>
+    public static string Millions(long amount, int decimals) =>
+        amount == 0 ? "0" : ((decimal)amount / 1_000_000).ToString($"F{decimals}", Rupiah);
+
+    /// <summary>48,9% for 0.489.</summary>
+    public static string Percent(decimal fraction, int decimals = 1) => (fraction * 100).ToString($"N{decimals}", Rupiah) + "%";
+
     /// <returns>Whole rupiah, zero for an empty text, or <see langword="null"/> when the text cannot be read.</returns>
     public static long? Parse(string? text)
     {

@@ -9,6 +9,8 @@ public enum Rejection
     CategoryArchived,
     SameWallet,
     DateInFuture,
+    NameMissing,
+    NameTaken,
 }
 
 /// <summary>Either the value that was saved, or the reason why nothing was.</summary>

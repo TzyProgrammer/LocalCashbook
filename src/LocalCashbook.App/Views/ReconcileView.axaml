@@ -1,0 +1,45 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="using:LocalCashbook.App"
+             xmlns:c="using:LocalCashbook.App.Controls"
+             xmlns:vm="using:LocalCashbook.App.ViewModels"
+             x:Class="LocalCashbook.App.Views.ReconcileView"
+             x:DataType="vm:ReconcileViewModel">
+  <StackPanel Width="636">
+    <TextBlock Classes="title" FontSize="22" Text="{x:Static app:ReconcileStrings.Title}" />
+    <TextBlock Classes="muted" Margin="0,4,0,16" TextWrapping="Wrap" Text="{x:Static app:ReconcileStrings.Text}" />
+
+    <StackPanel Classes="table tall">
+      <Border Classes="header">
+        <Grid ColumnDefinitions="24*,22*,25*,29*">
+          <TextBlock Text="{x:Static app:ReconcileStrings.Wallet}" />
+          <TextBlock Grid.Column="1" Classes="amount" Text="{x:Static app:ReconcileStrings.Recorded}" />
+          <TextBlock Grid.Column="2" Classes="amount" Text="{x:Static app:ReconcileStrings.Actual}" />
+          <TextBlock Grid.Column="3" Classes="amount" Text="{x:Static app:ReconcileStrings.Difference}" />
+        </Grid>
+      </Border>
+      <ScrollViewer MaxHeight="270">
+        <ItemsControl Name="LinesControl" ItemsSource="{Binding Lines}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate DataType="vm:ReconcileLineViewModel">
+              <Border Classes="line">
+                <Grid ColumnDefinitions="24*,22*,25*,29*">
+                  <TextBlock Classes="text label" Text="{Binding Wallet.Name}" />
+                  <TextBlock Grid.Column="1" Classes="text amount" Text="{Binding Recorded}" />
+                  <TextBox Grid.Column="2" Classes="highlight row" TextAlignment="Right" FontFeatures="tnum" MaxLength="24" c:SelectOnClick.IsEnabled="True" Text="{Binding Input}" LostFocus="OnInputLostFocus" AutomationProperties.Name="{Binding Label}" />
+                  <TextBlock Grid.Column="3" Classes="text amount label" Classes.muted="{Binding IsMatch}" Classes.income="{Binding IsLeftOver}" Classes.expense="{Binding IsMissing}" Text="{Binding DifferenceText}" />
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </StackPanel>
+
+    <TextBlock Classes.error="{Binding IsProblem}" Margin="0,18,0,22" MinHeight="42" FontWeight="Medium" TextWrapping="Wrap" Text="{Binding Message}" AutomationProperties.LiveSetting="Polite" />
+    <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right">
+      <Button Content="{x:Static app:CommonStrings.Cancel}" Command="{Binding CancelCommand}" IsCancel="True" />
+      <Button Classes="primary" Content="{x:Static app:ReconcileStrings.Save}" Command="{Binding SaveCommand}" IsDefault="True" />
+    </StackPanel>
+  </StackPanel>
+</UserControl>

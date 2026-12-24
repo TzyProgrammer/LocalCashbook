@@ -1,0 +1,175 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="using:LocalCashbook.App"
+             xmlns:c="using:LocalCashbook.App.Controls"
+             xmlns:charts="using:LocalCashbook.App.Charts"
+             xmlns:v="using:LocalCashbook.App.Views"
+             xmlns:vm="using:LocalCashbook.App.ViewModels"
+             x:Class="LocalCashbook.App.Views.DashboardView"
+             x:DataType="vm:DashboardViewModel">
+  <!-- Sized so that a month with every kind of expense fits in a window of the normal size without scrolling. -->
+  <Grid RowDefinitions="44,Auto,12,*">
+    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+      <TextBlock Classes="title" Text="{x:Static app:ShellStrings.Dashboard}" VerticalAlignment="Center" />
+      <v:PeriodPicker Grid.Column="1" DataContext="{Binding Period}" />
+    </Grid>
+    <TextBlock Grid.Row="1" Classes="message error" Margin="0,12,0,0" Text="{Binding Period.Problem}" IsVisible="{Binding Period.Problem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" AutomationProperties.LiveSetting="Polite" />
+
+    <ScrollViewer Grid.Row="3" Classes="page">
+      <StackPanel DataContext="{Binding Content}" x:DataType="vm:DashboardContent" IsVisible="{Binding Converter={x:Static ObjectConverters.IsNotNull}}">
+
+        <!-- Income minus expenses. The figures shrink a little when a small window has no room for all of them. -->
+        <Grid ColumnDefinitions="*,250" ColumnSpacing="24" Margin="0,4,0,8">
+          <Viewbox HorizontalAlignment="Left" VerticalAlignment="Bottom" StretchDirection="DownOnly">
+            <StackPanel Orientation="Horizontal" Spacing="24" Margin="0,0,0,6">
+              <StackPanel>
+                <TextBlock Classes="muted" FontWeight="Medium" Text="{x:Static app:DashboardStrings.Income}" />
+                <TextBlock Classes="figure income" Classes.long="{Binding HasLongFigures}" Text="{Binding Income}" />
+              </StackPanel>
+              <TextBlock Classes="operator" Text="&#8722;" />
+              <StackPanel>
+                <TextBlock Classes="muted" FontWeight="Medium" Text="{x:Static app:DashboardStrings.Expense}" />
+                <TextBlock Classes="figure expense" Classes.long="{Binding HasLongFigures}" Text="{Binding Expense}" />
+              </StackPanel>
+              <TextBlock Classes="operator" Text="=" />
+              <StackPanel>
+                <TextBlock Classes="muted" FontWeight="Medium" Text="{x:Static app:DashboardStrings.Difference}" />
+                <c:DoubleUnderline HorizontalAlignment="Left">
+                  <TextBlock Classes="figure" Classes.long="{Binding HasLongFigures}" Text="{Binding Difference}" />
+                </c:DoubleUnderline>
+              </StackPanel>
+            </StackPanel>
+          </Viewbox>
+          <Grid Grid.Column="1" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" RowSpacing="6" VerticalAlignment="Bottom" Margin="0,0,0,4">
+            <TextBlock Classes="muted" Text="{x:Static app:DashboardStrings.SavingsRate}" />
+            <TextBlock Grid.Column="1" Classes="amount" FontWeight="Bold" Text="{Binding SavingsRate}" />
+            <TextBlock Grid.Row="1" Classes="muted" Text="{x:Static app:DashboardStrings.AveragePerDay}" />
+            <TextBlock Grid.Row="1" Grid.Column="1" Classes="amount" FontWeight="Bold" Text="{Binding AveragePerDay}" />
+          </Grid>
+        </Grid>
+        <TextBlock Classes="muted" TextWrapping="Wrap" Margin="0,0,0,20" Text="{Binding Comparison}" />
+
+        <c:FitColumns MinColumnWidth="380">
+          <Border Classes="section">
+            <StackPanel>
+              <TextBlock Classes="heading" Text="{Binding Spending.Title}" />
+              <TextBlock Classes="small" Text="{Binding Spending.Summary}" IsVisible="{Binding HasSpending}" />
+              <TextBlock Classes="small" Text="{x:Static app:DashboardStrings.NoSpending}" IsVisible="{Binding !HasSpending}" />
+              <charts:SpendingChart Height="298" Margin="0,14,0,0" Bars="{Binding Spending.Bars}" IsVisible="{Binding HasSpending}" AutomationProperties.Name="{Binding SpendingDescription}" />
+            </StackPanel>
+          </Border>
+
+          <Border Classes="section">
+            <StackPanel>
+              <TextBlock Classes="heading" Text="{x:Static app:DashboardStrings.PerCategory}" />
+              <TextBlock Classes="small" Text="{Binding CategorySummary}" IsVisible="{Binding HasSpending}" />
+              <TextBlock Classes="small" Text="{x:Static app:DashboardStrings.NoSpending}" IsVisible="{Binding !HasSpending}" />
+              <StackPanel Classes="table" Grid.IsSharedSizeScope="True" Margin="0,6,0,0" IsVisible="{Binding HasSpending}">
+                <Border Classes="header">
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="Auto" SharedSizeGroup="Name" />
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="Auto" SharedSizeGroup="Amount" />
+                      <ColumnDefinition Width="Auto" SharedSizeGroup="Note" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="{x:Static app:DashboardStrings.Category}" />
+                    <TextBlock Grid.Column="2" Classes="amount" Text="{x:Static app:DashboardStrings.Amount}" />
+                    <TextBlock Grid.Column="3" Classes="amount" Text="{Binding CategoryNoteHeader}" />
+                  </Grid>
+                </Border>
+                <ItemsControl ItemsSource="{Binding Categories}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="vm:CategoryRow">
+                      <Border Classes="line">
+                        <Grid>
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="Name" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="Amount" />
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="Note" />
+                          </Grid.ColumnDefinitions>
+                          <TextBlock Classes="text" FontWeight="Medium" MaxWidth="130" Text="{Binding Name}" />
+                          <charts:ShareBar Grid.Column="1" Height="12" Margin="10,0" Share="{Binding Share}" />
+                          <TextBlock Grid.Column="2" Classes="text amount label" Text="{Binding Amount}" />
+                          <TextBlock Grid.Column="3" Classes="text amount muted" Text="{Binding Note}" />
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </StackPanel>
+          </Border>
+        </c:FitColumns>
+
+        <c:FitColumns MinColumnWidth="280" Margin="0,28,0,0">
+          <Border Classes="section">
+            <StackPanel>
+              <TextBlock Classes="heading" Text="{Binding BalanceTitle}" />
+              <TextBlock Classes="small" Text="{Binding BalanceSummary}" />
+              <charts:BalanceChart Height="160" Margin="0,10,0,0" Points="{Binding Balances}" LastDay="{Binding LastDay}" AutomationProperties.Name="{Binding BalanceDescription}" />
+            </StackPanel>
+          </Border>
+
+          <Border Classes="section">
+            <StackPanel>
+              <TextBlock Classes="heading" Text="{x:Static app:DashboardStrings.Months}" />
+              <StackPanel Orientation="Horizontal" Spacing="16">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <Border Classes="key income" />
+                  <TextBlock Classes="small" Text="{x:Static app:DashboardStrings.Income}" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <Border Classes="key expense" />
+                  <TextBlock Classes="small" Text="{x:Static app:DashboardStrings.Expense}" />
+                </StackPanel>
+                <TextBlock Classes="small" Text="{Binding MonthsNote}" />
+              </StackPanel>
+              <charts:MonthlyChart Height="160" Margin="0,10,0,0" Months="{Binding Months}" AutomationProperties.Name="{Binding MonthsDescription}" />
+            </StackPanel>
+          </Border>
+
+          <Border Classes="section">
+            <StackPanel>
+              <TextBlock Classes="heading" Text="{Binding LargestTitle}" />
+              <TextBlock Classes="small" Text="{x:Static app:DashboardStrings.NoSpending}" IsVisible="{Binding !HasSpending}" />
+              <StackPanel Classes="table" Grid.IsSharedSizeScope="True" Margin="0,6,0,0" IsVisible="{Binding HasSpending}">
+                <Border Classes="header">
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="Auto" SharedSizeGroup="Date" />
+                      <ColumnDefinition Width="Auto" SharedSizeGroup="Amount" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="{x:Static app:DashboardStrings.Note}" />
+                    <TextBlock Grid.Column="1" Text="{x:Static app:DashboardStrings.Date}" />
+                    <TextBlock Grid.Column="2" Classes="amount" Text="{x:Static app:DashboardStrings.Amount}" />
+                  </Grid>
+                </Border>
+                <ItemsControl ItemsSource="{Binding Largest}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="vm:SpendingRow">
+                      <Border Classes="line">
+                        <Grid>
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="Date" />
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="Amount" />
+                          </Grid.ColumnDefinitions>
+                          <TextBlock Classes="text" FontWeight="Medium" Text="{Binding Title}" />
+                          <TextBlock Grid.Column="1" Classes="text muted" Text="{Binding Date}" />
+                          <TextBlock Grid.Column="2" Classes="text amount label" Text="{Binding Amount}" />
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </StackPanel>
+          </Border>
+        </c:FitColumns>
+      </StackPanel>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

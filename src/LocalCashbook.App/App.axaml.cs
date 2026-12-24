@@ -42,7 +42,10 @@ public sealed class App : Application
         var time = TimeProvider.System;
         var vault = new Vault(folder, time);
         var autoLock = new AutoLock(vault, time);
-        var window = new MainWindow { DataContext = new MainViewModel(vault, new Ledger(vault, time), new Catalog(vault), folder, time) };
+        var window = new MainWindow
+        {
+            DataContext = new MainViewModel(vault, new Ledger(vault, time), new Catalog(vault, time), new Insights(vault, time), folder, time),
+        };
         autoLock.Watch(window);
 
         desktop.MainWindow = window;

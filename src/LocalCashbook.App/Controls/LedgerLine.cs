@@ -13,17 +13,17 @@ public sealed class LedgerLine : Grid
         ColumnDefinitions.AddRange(
         [
             new ColumnDefinition(96, GridUnitType.Pixel),
-            Column(18, 120),
-            Column(23, 150),
-            Column(16, 112),
-            Column(11, 104),
-            Column(11, 104),
-            Column(12, 110),
+            Column(17.5, 120),
+            Column(21.5, 126),
+            Column(15, 104),
+            Column(12, 116),
+            Column(12, 116),
+            Column(13, 118),
         ]);
     }
 
     protected override Type StyleKeyOverride => typeof(Grid);
 
-    // Below its smallest width, a column would cut off an amount in the millions.
+    // Below its smallest width, a column would cut off an amount in the hundreds of millions.
     private static ColumnDefinition Column(double share, double smallest) => new(share, GridUnitType.Star) { MinWidth = smallest };
 }

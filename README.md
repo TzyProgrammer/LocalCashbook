@@ -16,8 +16,8 @@ Work in progress. Version 1.0 is planned for 31 December 2026.
 | --- | --- | --- |
 | 1. Foundation | Encrypted ledger, password, recovery key, first run, automatic lock | Done |
 | 2. Ledger | Recording, transfers, editing, undo, search, filters | Done |
-| 3. Dashboard | Wallets, categories, matching balances, charts, analysis | Next |
-| 4. Reports and backup | Excel, Word, encrypted backup and restore | Planned |
+| 3. Dashboard | Wallets, categories, matching balances, charts, analysis | Done |
+| 4. Reports and backup | Excel, Word, encrypted backup and restore | Next |
 | 5. Finishing | Trash, dark theme, demo mode, installer | Planned |
 
 ## Recording a transaction
@@ -34,6 +34,14 @@ Everything is written in the yellow line, and the keyboard is enough: `mak` Ente
 | Ctrl + L | Lock |
 
 In the list, the arrow keys choose a transaction, Enter changes it, and Delete removes it.
+
+## Seeing where the money goes
+
+![The dashboard of one month, with the spending per day and per category](docs/images/dashboard.png)
+
+The dashboard is about a month, a year, or any two dates. It shows income, expenses, the savings rate, the average per day, four charts, and the five largest expenses. A month that is not over yet is compared with the same days of the month before, so the difference means something from the first week.
+
+A forgotten transaction does not spoil the figures for long. *Samakan saldo* compares every wallet with the money that is really in it, and records what is missing or left over.
 
 ## What protects the data
 
@@ -70,6 +78,8 @@ The rules and conventions of the project are in [CONTRIBUTING.md](CONTRIBUTING.m
 | `tests` | Tests for both, run on Windows, Linux, and macOS for every change. |
 
 Your data is kept outside this folder: in `%LOCALAPPDATA%\LocalCashbook` on Windows, `~/.local/share/LocalCashbook` on Linux, and `~/Library/Application Support/LocalCashbook` on macOS.
+
+A Debug build, which is what `dotnet run` and F5 start, keeps its own data in `LocalCashbook.Debug` next to that folder and says so in its title bar. Trying something out never touches the real ledger. To start over, close the application and delete that folder.
 
 ## License
 
