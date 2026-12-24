@@ -2,29 +2,23 @@ using System.Security.Cryptography;
 using LocalCashbook.Core.Contracts;
 using LocalCashbook.Core.Rules;
 using Microsoft.Data.Sqlite;
-using SQLitePCL;
 
 namespace LocalCashbook.Core.Storage;
 
-/// <summary>
-/// Owns the only connection to the ledger. The work runs on a background thread and always holds one lock,
-/// so <see cref="Lock"/> waits for a running query, which takes milliseconds, and then closes the file.
-/// </summary>
+/// <summary>The encrypted ledger of the owner.</summary>
 /// <remarks>
 /// The ledger is encrypted with a random data key. That key is stored twice in keys.json, once wrapped with
 /// the password and once with the recovery key, and it only stays in memory while a file is being opened.
 /// </remarks>
-public sealed class Vault : IVault, IDisposable
+public sealed class Vault : LedgerStore, IVault, IDisposable
 {
     public const int AttemptsBeforePause = 5;
 
     public static readonly TimeSpan PauseLength = TimeSpan.FromMinutes(1);
 
-    private readonly System.Threading.Lock _sync = new();
     private readonly DataFolder _folder;
     private readonly TimeProvider _time;
 
-    private SqliteConnection? _connection;
     private int _wrongAttempts;
     private long? _pausedSince;
 
@@ -36,12 +30,8 @@ public sealed class Vault : IVault, IDisposable
         State = FindState();
     }
 
-    public event EventHandler? StateChanged;
-
     /// <summary>Raised with the open ledger right before it is locked or closed. Handlers must not throw.</summary>
     internal event Action<SqliteConnection>? Closing;
-
-    public VaultState State { get; private set; }
 
     public TimeSpan RetryAfter
     {
@@ -142,9 +132,9 @@ public sealed class Vault : IVault, IDisposable
 
     public void Lock()
     {
-        lock (_sync)
+        lock (Sync)
         {
-            if (_connection is null)
+            if (Connection is null)
             {
                 return;
             }
@@ -154,45 +144,17 @@ public sealed class Vault : IVault, IDisposable
             State = VaultState.Locked;
         }
 
-        StateChanged?.Invoke(this, EventArgs.Empty);
+        AnnounceState();
     }
 
     public void Dispose()
     {
-        lock (_sync)
+        lock (Sync)
         {
             AnnounceClosing();
             CloseConnection();
         }
     }
-
-    /// <exception cref="VaultLockedException">The ledger is locked.</exception>
-    internal Task<T> QueryAsync<T>(Func<SqliteConnection, T> query) => Task.Run(() =>
-    {
-        lock (_sync)
-        {
-            return query(_connection ?? throw new VaultLockedException());
-        }
-    });
-
-    /// <summary>Makes a change completely or not at all.</summary>
-    /// <exception cref="VaultLockedException">The ledger is locked.</exception>
-    /// <exception cref="IOException">The change could not be written, for example because the disk is full.</exception>
-    internal Task<T> ChangeAsync<T>(Func<SqliteConnection, T> change) => QueryAsync(connection =>
-    {
-        try
-        {
-            using var transaction = connection.BeginTransaction();
-            var result = change(connection);
-            SettingsTable.RenewRevision(connection);
-            transaction.Commit();
-            return result;
-        }
-        catch (SqliteException e) when (e.SqliteErrorCode is raw.SQLITE_FULL or raw.SQLITE_IOERR or raw.SQLITE_READONLY)
-        {
-            throw new IOException("The change could not be written.", e);
-        }
-    });
 
     /// <summary>
     /// Puts another ledger in charge. It is complete and has been checked before anything changes, and a crash at any
@@ -212,14 +174,14 @@ public sealed class Vault : IVault, IDisposable
                 return result;
             }
 
-            keepCurrent(_connection);
+            keepCurrent(Connection);
             return Install(keys! with { Ledger = _folder.NextLedgerName() }, dataKey);
         });
 
         if (result == UnlockResult.Success && stateBefore == VaultState.Unlocked)
         {
             // The state is still the same, but everything that has been read is about the old ledger.
-            StateChanged?.Invoke(this, EventArgs.Empty);
+            AnnounceState();
         }
 
         return result;
@@ -232,7 +194,7 @@ public sealed class Vault : IVault, IDisposable
         {
             return await Task.Run(() =>
             {
-                lock (_sync)
+                lock (Sync)
                 {
                     return work();
                 }
@@ -242,7 +204,7 @@ public sealed class Vault : IVault, IDisposable
         {
             if (State != stateBefore)
             {
-                StateChanged?.Invoke(this, EventArgs.Empty);
+                AnnounceState();
             }
         }
     }
@@ -377,7 +339,7 @@ public sealed class Vault : IVault, IDisposable
             CryptographicOperations.ZeroMemory(dataKey);
         }
 
-        _connection = connection;
+        Connection = connection;
         State = VaultState.Unlocked;
         DeleteLeftovers(keys.Ledger);
         return UnlockResult.Success;
@@ -392,7 +354,7 @@ public sealed class Vault : IVault, IDisposable
     /// </summary>
     private void ReplaceDataKey(byte[] dataKey, string password, string recoveryKey)
     {
-        var current = _connection ?? throw new VaultLockedException();
+        var current = Connection ?? throw new VaultLockedException();
         var newDataKey = RandomNumberGenerator.GetBytes(WrappedKey.DataKeyLength);
         try
         {
@@ -450,16 +412,10 @@ public sealed class Vault : IVault, IDisposable
 
     private void AnnounceClosing()
     {
-        if (_connection is not null)
+        if (Connection is not null)
         {
-            Closing?.Invoke(_connection);
+            Closing?.Invoke(Connection);
         }
-    }
-
-    private void CloseConnection()
-    {
-        _connection?.Dispose();
-        _connection = null;
     }
 
     private static string RequireComplete(string recoveryKey) => RecoveryKey.TryNormalize(recoveryKey, out var normalizedKey)

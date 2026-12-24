@@ -4,17 +4,17 @@ using Microsoft.Data.Sqlite;
 
 namespace LocalCashbook.Core.Storage;
 
-public sealed class Catalog(Vault vault, TimeProvider? time = null) : ICatalog
+public sealed class Catalog(LedgerStore store, TimeProvider? time = null) : ICatalog
 {
     private readonly TimeProvider _time = time ?? TimeProvider.System;
 
-    public Task<IReadOnlyList<Wallet>> GetWalletsAsync() => vault.QueryAsync<IReadOnlyList<Wallet>>(ReadWallets);
+    public Task<IReadOnlyList<Wallet>> GetWalletsAsync() => store.QueryAsync<IReadOnlyList<Wallet>>(ReadWallets);
 
     public Task<Outcome<Wallet>> AddWalletAsync(NewWallet wallet) => SaveWalletAsync(id: null, wallet);
 
     public Task<Outcome<Wallet>> UpdateWalletAsync(long id, NewWallet wallet) => SaveWalletAsync(id, wallet);
 
-    public Task ReconcileAsync(IReadOnlyDictionary<long, long> actualBalances) => vault.ChangeAsync(connection =>
+    public Task ReconcileAsync(IReadOnlyDictionary<long, long> actualBalances) => store.ChangeAsync(connection =>
     {
         var today = _time.Today();
         foreach (var wallet in ReadWallets(connection))
@@ -34,9 +34,9 @@ public sealed class Catalog(Vault vault, TimeProvider? time = null) : ICatalog
     });
 
     public Task<IReadOnlyList<Category>> GetCategoriesAsync(bool includeArchived) =>
-        vault.QueryAsync<IReadOnlyList<Category>>(connection => ReadCategories(connection, includeArchived));
+        store.QueryAsync<IReadOnlyList<Category>>(connection => ReadCategories(connection, includeArchived));
 
-    public Task<Outcome<Category>> AddCategoryAsync(string name, EntryType type) => vault.ChangeAsync(connection =>
+    public Task<Outcome<Category>> AddCategoryAsync(string name, EntryType type) => store.ChangeAsync(connection =>
         FindCategoryNameProblem(connection, name.Trim(), type, id: null) is { } reason
             ? new Outcome<Category>(null, reason)
             : new Outcome<Category>(
@@ -46,7 +46,7 @@ public sealed class Catalog(Vault vault, TimeProvider? time = null) : ICatalog
                     ("$type", EntryTypeText.ToDatabase(type)))),
                 null));
 
-    public Task<Outcome<Category>> RenameCategoryAsync(long id, string name) => vault.ChangeAsync(connection =>
+    public Task<Outcome<Category>> RenameCategoryAsync(long id, string name) => store.ChangeAsync(connection =>
     {
         if (FindCategoryNameProblem(connection, name.Trim(), FindCategory(connection, id).Type, id) is { } reason)
         {
@@ -57,7 +57,7 @@ public sealed class Catalog(Vault vault, TimeProvider? time = null) : ICatalog
         return new Outcome<Category>(FindCategory(connection, id), null);
     });
 
-    public Task SetArchivedAsync(long categoryId, bool isArchived) => vault.ChangeAsync(connection =>
+    public Task SetArchivedAsync(long categoryId, bool isArchived) => store.ChangeAsync(connection =>
     {
         ChangeCategory(connection, categoryId, "archived = $value", isArchived);
         return true;
@@ -127,7 +127,7 @@ public sealed class Catalog(Vault vault, TimeProvider? time = null) : ICatalog
             ("$category", StartingData.UnrecordedCategory),
             ("$type", EntryTypeText.ToDatabase(difference > 0 ? EntryType.Income : EntryType.Expense)));
 
-    private Task<Outcome<Wallet>> SaveWalletAsync(long? id, NewWallet wallet) => vault.ChangeAsync(connection =>
+    private Task<Outcome<Wallet>> SaveWalletAsync(long? id, NewWallet wallet) => store.ChangeAsync(connection =>
     {
         var name = wallet.Name.Trim();
         var isTaken = ReadWallets(connection).Any(other => other.Id != id && other.Name.Equals(name, StringComparison.OrdinalIgnoreCase));

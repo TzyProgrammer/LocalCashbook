@@ -4,7 +4,7 @@ using Microsoft.Data.Sqlite;
 
 namespace LocalCashbook.Core.Storage;
 
-public sealed class Insights(Vault vault, TimeProvider? time = null) : IInsights
+public sealed class Insights(LedgerStore store, TimeProvider? time = null) : IInsights
 {
     private const int LargestExpenses = 5;
 
@@ -23,7 +23,7 @@ public sealed class Insights(Vault vault, TimeProvider? time = null) : IInsights
     public Task<Dashboard> GetDashboardAsync(Period period)
     {
         ArgumentNullException.ThrowIfNull(period);
-        return vault.QueryAsync(connection => Read(connection, period, _time.Today()));
+        return store.QueryAsync(connection => Read(connection, period, _time.Today()));
     }
 
     internal static Dashboard Read(SqliteConnection connection, Period period, DateOnly today)

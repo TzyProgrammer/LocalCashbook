@@ -33,8 +33,8 @@ internal sealed class RunningApp : IDisposable
         Time = new ManualTime(today ?? new DateOnly(2027, 1, 1));
         Vault = new Vault(_folder, Time);
         AutoLock = new AutoLock(Vault, Time);
-        Services = Services.Create(Vault, _folder, Time);
-        ViewModel = new MainViewModel(Services, AutoLock, Files, _folder.Path);
+        Services = Services.Create(Vault, _folder, Time, AutoLock, Files);
+        ViewModel = new MainViewModel(Services);
         Window = new MainWindow { DataContext = ViewModel };
         AutoLock.Watch(Window);
         Window.Show();

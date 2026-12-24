@@ -17,6 +17,15 @@ internal static class LedgerFile
     public static SqliteConnection Create(string path, ReadOnlySpan<byte> dataKey) =>
         Connect(path, dataKey, SqliteOpenMode.ReadWriteCreate);
 
+    /// <summary>Creates a database that is gone after closing it. Nobody else can see it, so it has no key.</summary>
+    public static SqliteConnection CreateInMemory()
+    {
+        var connection = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = ":memory:", Pooling = false }.ToString());
+        connection.Open();
+        connection.Execute("PRAGMA foreign_keys = ON");
+        return connection;
+    }
+
     /// <exception cref="SqliteException">The key is wrong, or the file is damaged.</exception>
     public static SqliteConnection Open(string path, ReadOnlySpan<byte> dataKey) =>
         Connect(path, dataKey, SqliteOpenMode.ReadWrite);

@@ -6,11 +6,11 @@ The interface is in Indonesian, because it is made for daily use in Indonesia. T
 
 ![The ledger of one month, with a new transaction being typed in the yellow line](docs/images/ledger.png)
 
-*The figures in every picture are made up.*
+*The figures in every picture are made up. They come from the demo inside the application.*
 
 ## Status
 
-Work in progress. Version 1.0 is planned for 31 December 2026.
+All planned features are finished. A release candidate comes next, and version 1.0 is planned for 31 December 2026.
 
 | Stage | Contents | State |
 | --- | --- | --- |
@@ -18,7 +18,34 @@ Work in progress. Version 1.0 is planned for 31 December 2026.
 | 2. Ledger | Recording, transfers, editing, undo, search, filters | Done |
 | 3. Dashboard | Wallets, categories, matching balances, charts, analysis | Done |
 | 4. Reports and backup | Excel, Word, encrypted backup and restore, settings | Done |
-| 5. Finishing | Trash, dark theme, demo mode, installer | Next |
+| 5. Finishing | Trash, dark theme, demo, installer | Done |
+
+What it has to do, and how that is checked, is in [docs/requirements.md](docs/requirements.md). How it is built, and why, is in [docs/design.md](docs/design.md).
+
+## Installing
+
+Download the file for your system from the [releases](https://github.com/TzyProgrammer/LocalCashbook/releases). Nothing else has to be installed.
+
+| System | File | What to do |
+| --- | --- | --- |
+| Windows 10 and 11 | `…-win-x64-setup.exe` | Open it. It needs no administrator |
+| Linux, experimental | `…-linux-x64.tar.gz` | Unpack it and run `LocalCashbook` |
+| macOS 14 and newer, experimental | `…-osx-arm64.zip` for Apple silicon, `…-osx-x64.zip` for Intel | Unpack it and move the application to Applications |
+
+The packages are not signed, because a certificate costs money every year. That is why the system asks for confirmation the first time:
+
+- *Windows* shows "Windows protected your PC". Choose *More info*, then *Run anyway*.
+- *macOS* refuses to open the application. Go to System Settings, Privacy & Security, and choose *Open Anyway*.
+
+To make sure that a download is exactly the file from this page, compare it with `SHA256SUMS.txt`:
+
+```powershell
+Get-FileHash .\LocalCashbook-1.0.0-win-x64-setup.exe
+```
+
+A new version is installed over the old one. The application never looks for updates by itself, because it never uses the internet. Its own version is at the bottom of the settings. Removing the application leaves the ledger and its backups alone.
+
+To look around first, choose *Coba dulu dengan data contoh* on the first screen. The demo has half a year of made-up transactions and keeps nothing.
 
 ## Recording a transaction
 
@@ -33,7 +60,7 @@ Everything is written in the yellow line, and the keyboard is enough: `mak` Ente
 | Ctrl + Z | Take back the last change |
 | Ctrl + L | Lock |
 
-In the list, the arrow keys choose a transaction, Enter changes it, and Delete removes it.
+In the list, the arrow keys choose a transaction, Enter changes it, and Delete moves it to the trash. From there it can be restored for 30 days.
 
 ## Seeing where the money goes
 
@@ -43,7 +70,13 @@ The dashboard is about a month, a year, or any two dates. It shows income, expen
 
 A forgotten transaction does not spoil the figures for long. *Samakan saldo* compares every wallet with the money that is really in it, and records what is missing or left over.
 
+There are two themes, *Kertas* (paper) for the day and *Karbon* (carbon paper) for the night:
+
+![The same dashboard in the dark theme](docs/images/dashboard-dark.png)
+
 ## Reports for Word and Excel
+
+![A report for Word next to the choices for it](docs/images/reports.png)
 
 A report is about a month, a year, or any two dates, and the page shows what the file is going to look like.
 
@@ -83,7 +116,7 @@ dotnet run --project src/LocalCashbook.App
 dotnet test
 ```
 
-The tests include the complete application, used with only a keyboard. Set `SCREENSHOTS` to a folder name to keep pictures of every screen they visit.
+The tests include the complete application, used with only a keyboard. Set `SCREENSHOTS` to the full path of a folder to keep pictures of every screen they visit.
 
 The rules and conventions of the project are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -94,6 +127,8 @@ The rules and conventions of the project are in [CONTRIBUTING.md](CONTRIBUTING.m
 | `src/LocalCashbook.Core` | Data, money rules, and encryption. It does not know that a user interface exists. |
 | `src/LocalCashbook.App` | The screens, built with [Avalonia](https://avaloniaui.net) and MVVM. |
 | `tests` | Tests for both, run on Windows, Linux, and macOS for every change. |
+| `installer` | What turns the application into something to install. |
+| `docs` | The requirements and the design. |
 
 Your data is kept outside this folder: in `%LOCALAPPDATA%\LocalCashbook` on Windows, `~/.local/share/LocalCashbook` on Linux, and `~/Library/Application Support/LocalCashbook` on macOS.
 

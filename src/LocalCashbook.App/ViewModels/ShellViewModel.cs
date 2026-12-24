@@ -1,4 +1,5 @@
 using System.Windows.Input;
+using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LocalCashbook.App.Controls;
@@ -10,24 +11,28 @@ namespace LocalCashbook.App.ViewModels;
 public sealed partial class ShellViewModel : ObservableObject, IDialogs
 {
     private readonly Services _services;
-    private readonly AutoLock _autoLock;
     private readonly LedgerViewModel _ledger;
     private readonly SettingsViewModel _settings;
 
-    public ShellViewModel(Services services, AutoLock autoLock, IFiles files, string dataPath, ICommand lockCommand)
+    /// <param name="lockCommand">Also leaves the demo, which has nothing to lock.</param>
+    public ShellViewModel(Services services, ICommand lockCommand, ICommand toggleDemoCommand, bool isDemo)
     {
         ArgumentNullException.ThrowIfNull(services);
         _services = services;
-        _autoLock = autoLock;
         _ledger = new LedgerViewModel(services.Ledger, services.Catalog, this, services.Time);
-        _settings = new SettingsViewModel(services, this, files, dataPath);
-        _settings.Changed += async (_, _) => await ApplyChoicesAsync();
+        _settings = new SettingsViewModel(services, this, toggleDemoCommand, isDemo);
+        _settings.Changed += async (_, _) =>
+        {
+            _ledger.ForgetLastChange();
+            await ApplyChoicesAsync();
+        };
         LockCommand = lockCommand;
+        IsDemo = isDemo;
         Pages =
         [
             new PageLink(ShellStrings.Ledger, Icons.Ledger, _ledger),
             new PageLink(ShellStrings.Dashboard, Icons.Dashboard, new DashboardViewModel(services.Insights, services.Time)),
-            new PageLink(ShellStrings.Reports, Icons.Reports, new ReportsViewModel(services.Reports, files, services.Time)),
+            new PageLink(ShellStrings.Reports, Icons.Reports, new ReportsViewModel(services.Reports, services.Files, services.Time)),
             new PageLink(ShellStrings.Catalog, Icons.Catalog, new CatalogViewModel(services.Catalog, this)),
             new PageLink(ShellStrings.Settings, Icons.Settings, _settings),
         ];
@@ -37,6 +42,13 @@ public sealed partial class ShellViewModel : ObservableObject, IDialogs
     public IReadOnlyList<PageLink> Pages { get; }
 
     public ICommand LockCommand { get; }
+
+    /// <summary>Whether everything on the pages is made up.</summary>
+    public bool IsDemo { get; }
+
+    public string LockText => IsDemo ? ShellStrings.LeaveDemo : ShellStrings.LockNow;
+
+    public Geometry LockIcon => IsDemo ? Icons.Leave : Icons.Lock;
 
     [ObservableProperty]
     public partial PageLink Current { get; set; }
@@ -51,8 +63,16 @@ public sealed partial class ShellViewModel : ObservableObject, IDialogs
     /// <summary>Called once, right after the ledger has been opened.</summary>
     public async Task LoadAsync()
     {
+        if (IsDemo)
+        {
+            Announce(ShellStrings.Demo);
+            return;
+        }
+
         try
         {
+            await _services.Ledger.ClearTrashAsync();
+
             // Normally there is nothing to do, because locking the ledger already made one.
             await _services.Backups.CreateDailyAsync();
         }
@@ -89,9 +109,15 @@ public sealed partial class ShellViewModel : ObservableObject, IDialogs
     /// <summary>Reminds the owner of a copy when it is time for one, unless there is something else to say.</summary>
     private async Task ApplyChoicesAsync()
     {
+        if (IsDemo)
+        {
+            // The own ledger is locked, and its choices stay as they are.
+            return;
+        }
+
         try
         {
-            _autoLock.Delay = TimeSpan.FromMinutes((await _services.Settings.GetAsync()).AutoLockMinutes);
+            _services.AutoLock.Delay = TimeSpan.FromMinutes((await _services.Settings.GetAsync()).AutoLockMinutes);
             var backups = await _services.Backups.GetStatusAsync();
             if (backups.IsCopyDue)
             {

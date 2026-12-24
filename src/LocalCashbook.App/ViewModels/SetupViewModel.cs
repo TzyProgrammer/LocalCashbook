@@ -17,11 +17,12 @@ public sealed partial class SetupViewModel : ObservableObject
     private readonly RecoveryKeyStepViewModel _recoveryKey;
     private readonly WalletsStepViewModel _wallets = new();
 
-    public SetupViewModel(IVault vault, ICommand restoreCommand)
+    public SetupViewModel(IVault vault, ICommand restoreCommand, ICommand demoCommand)
     {
         ArgumentNullException.ThrowIfNull(vault);
         _vault = vault;
         RestoreCommand = restoreCommand;
+        DemoCommand = demoCommand;
         _recoveryKey = new RecoveryKeyStepViewModel(vault.GenerateRecoveryKey());
         Steps = [_password, _recoveryKey, _wallets];
         Current = _password;
@@ -35,6 +36,9 @@ public sealed partial class SetupViewModel : ObservableObject
 
     /// <summary>Starts with a backup instead. Only offered before anything has been filled in.</summary>
     public ICommand RestoreCommand { get; }
+
+    /// <summary>Has a look around first, without a password.</summary>
+    public ICommand DemoCommand { get; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(NextText), nameof(IsFirst))]

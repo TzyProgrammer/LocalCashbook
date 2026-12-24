@@ -9,16 +9,19 @@ using LocalCashbook.App.ViewModels;
 namespace LocalCashbook.App.Views;
 
 /// <summary>
-/// Scrolls the page with Page Up and Page Down, and gives the keyboard back to it after a question has been answered.
+/// Scrolls the page with Page Up and Page Down, and gives the keyboard back to it after a question has been answered,
+/// or a notice has been closed.
 /// </summary>
 public sealed partial class ShellView : UserControl
 {
     private IInputElement? _focusedBefore;
+    private IInputElement? _lastOnPage;
 
     public ShellView()
     {
         InitializeComponent();
         Pages.AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
+        PageArea.AddHandler(GotFocusEvent, (_, e) => _lastOnPage = e.Source as IInputElement);
         DataContextChanged += (_, _) =>
         {
             if (DataContext is ShellViewModel shell)
@@ -57,21 +60,23 @@ public sealed partial class ShellView : UserControl
 
     private void OnShellChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName != nameof(ShellViewModel.Dialog) || sender is not ShellViewModel shell)
+        switch ((sender as ShellViewModel, e.PropertyName))
         {
-            return;
-        }
-
-        if (shell.Dialog is not null)
-        {
-            _focusedBefore = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();
-        }
-        else
-        {
-            // A page that has something else in mind for the keyboard asks for it later, and wins.
-            var element = _focusedBefore;
-            _focusedBefore = null;
-            Dispatcher.UIThread.Post(() => element?.Focus(), DispatcherPriority.Send);
+            case ({ Dialog: not null }, nameof(ShellViewModel.Dialog)):
+                _focusedBefore = GetFocused();
+                break;
+            case ({ Dialog: null }, nameof(ShellViewModel.Dialog)):
+                // A page that has something else in mind for the keyboard asks for it later, and wins.
+                var element = _focusedBefore;
+                _focusedBefore = null;
+                Dispatcher.UIThread.Post(() => element?.Focus(), DispatcherPriority.Send);
+                break;
+            case ({ Notice: null }, nameof(ShellViewModel.Notice)):
+                // The button that closed it is gone by then, and would take the keyboard along.
+                Dispatcher.UIThread.Post(() => (GetFocused() ?? _lastOnPage)?.Focus());
+                break;
         }
     }
+
+    private IInputElement? GetFocused() => TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();
 }

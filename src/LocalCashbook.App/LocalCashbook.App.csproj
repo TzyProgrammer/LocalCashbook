@@ -33,6 +33,26 @@
     </ItemGroup>
   </Target>
 
+  <!--
+    The licenses ask for their text to be handed out together with the software. Some packages bring theirs along, and
+    the texts for the others are in the folder with licenses.
+  -->
+  <ItemGroup>
+    <None Include="../../LICENSE;../../THIRD-PARTY-NOTICES.md" Link="%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="../../licenses/*;Assets/Fonts/OFL.txt" Link="licenses/%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Target Name="AddLicensesOfPackages" AfterTargets="ComputeResolvedFilesToPublishList" Condition="'$(SelfContained)' == 'true'">
+    <ItemGroup>
+      <LicensedPart Include="@(RuntimeCopyLocalItems->Metadata('NuGetPackageId'));@(NativeCopyLocalItems->Metadata('NuGetPackageId'))" />
+      <LicensedPart>
+        <Folder>$(NuGetPackageRoot)$([System.String]::Copy('%(NuGetPackageId)').ToLowerInvariant())/%(NuGetPackageVersion)</Folder>
+      </LicensedPart>
+      <LicensedPart Include="dotnet" Folder="%(ResolvedRuntimePack.PackageDirectory)" Condition="'%(ResolvedRuntimePack.FrameworkName)' == 'Microsoft.NETCore.App'" />
+      <LicenseOfPart Include="%(LicensedPart.Folder)/LICENSE*;%(LicensedPart.Folder)/License*;%(LicensedPart.Folder)/*NOTICES*;%(LicensedPart.Folder)/*Notices*" Part="%(LicensedPart.Identity)" KeepDuplicates="false" />
+      <ResolvedFileToPublish Include="@(LicenseOfPart)" RelativePath="licenses/%(LicenseOfPart.Part)/%(LicenseOfPart.Filename)%(LicenseOfPart.Extension)" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+
   <ItemGroup>
     <ProjectReference Include="../LocalCashbook.Core/LocalCashbook.Core.csproj" />
     <InternalsVisibleTo Include="LocalCashbook.App.Tests" />

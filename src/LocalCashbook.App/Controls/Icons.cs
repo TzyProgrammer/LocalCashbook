@@ -21,6 +21,8 @@ public static class Icons
 
     public static Geometry Previous { get; } = Geometry.Parse("m15 18-6-6 6-6");
 
+    public static Geometry Leave { get; } = Geometry.Parse("m16 17 5-5-5-5 M21 12H9 M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4");
+
     public static Geometry Next { get; } = Geometry.Parse("m9 18 6-6-6-6");
 
     public static Geometry Warning { get; } = Geometry.Parse("m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3 M12 9v4 M12 17h.01");

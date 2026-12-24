@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LocalCashbook.Core.Contracts;
 using LocalCashbook.Core.Rules;
+using LocalCashbook.Core.Storage;
 
 namespace LocalCashbook.App.ViewModels;
 
@@ -12,49 +13,87 @@ namespace LocalCashbook.App.ViewModels;
 public sealed partial class MainViewModel : ObservableObject
 {
     private readonly Services _services;
-    private readonly AutoLock _autoLock;
-    private readonly IFiles _files;
-    private readonly string _dataPath;
+    private DemoStore? _demo;
 
-    public MainViewModel(Services services, AutoLock autoLock, IFiles files, string dataPath)
+    public MainViewModel(Services services)
     {
         ArgumentNullException.ThrowIfNull(services);
         _services = services;
-        _autoLock = autoLock;
-        _files = files;
-        _dataPath = dataPath;
         Screen = CreateScreen();
-        services.Vault.StateChanged += (_, _) => Screen = CreateScreen();
+        services.Vault.StateChanged += (_, _) => ShowScreen();
         services.Backups.Restored += (_, backup) => Shell?.Announce(RestoreStrings.Restored(backup, services.Time.Today()));
     }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Shell))]
+    [NotifyPropertyChangedFor(nameof(Shell), nameof(Title))]
     public partial ObservableObject Screen { get; private set; }
 
     /// <summary>The unlocked application, for the shortcuts of the window. Empty while it is locked.</summary>
     public ShellViewModel? Shell => Screen as ShellViewModel;
 
+    public string Title => _demo is null ? CommonStrings.WindowTitle : CommonStrings.DemoTitle;
+
+    public Appearance Appearance => _services.Appearance;
+
     [RelayCommand]
-    private void Lock() => _services.Vault.Lock();
+    private void Lock()
+    {
+        if (_demo is null)
+        {
+            _services.Vault.Lock();
+        }
+        else
+        {
+            StopDemo();
+        }
+    }
 
     /// <summary>For a new computer, and for a ledger that cannot be opened any more.</summary>
     [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task RestoreAsync()
     {
-        var question = new RestoreViewModel(_services.Backups, _files, _services.Time, replacesCurrent: false);
+        var question = new RestoreViewModel(_services.Backups, _services.Files, _services.Time, replacesCurrent: false);
         Screen = new RestoreScreenViewModel(question);
         if (!await question.Answer)
         {
-            Screen = CreateScreen();
+            ShowScreen();
         }
     }
 
+    /// <summary>
+    /// The own ledger is locked as long as the demo lasts. Leaving the demo asks for the password again, so nobody who is
+    /// looking at a demonstration sees the real figures by accident.
+    /// </summary>
+    [RelayCommand]
+    private async Task ToggleDemoAsync()
+    {
+        if (_demo is not null)
+        {
+            StopDemo();
+            return;
+        }
+
+        var demo = await DemoStore.OpenAsync(_services.Time);
+        _services.Vault.Lock();
+        _demo = demo;
+        ShowScreen();
+    }
+
+    private void StopDemo()
+    {
+        _demo?.Dispose();
+        _demo = null;
+        ShowScreen();
+    }
+
+    private void ShowScreen() => Screen = CreateScreen();
+
     private ObservableObject CreateScreen() => _services.Vault.State switch
     {
-        VaultState.New => new SetupViewModel(_services.Vault, RestoreCommand),
+        _ when _demo is not null => new ShellViewModel(_services.For(_demo), LockCommand, ToggleDemoCommand, isDemo: true),
+        VaultState.New => new SetupViewModel(_services.Vault, RestoreCommand, ToggleDemoCommand),
         VaultState.Locked => new LockViewModel(_services.Vault, _services.Time, RestoreCommand),
-        VaultState.Unlocked => new ShellViewModel(_services, _autoLock, _files, _dataPath, LockCommand),
-        _ => new UnreadableViewModel(_dataPath, _files, RestoreCommand),
+        VaultState.Unlocked => new ShellViewModel(_services, LockCommand, ToggleDemoCommand, isDemo: false),
+        _ => new UnreadableViewModel(_services.DataPath, _services.Files, RestoreCommand),
     };
 }

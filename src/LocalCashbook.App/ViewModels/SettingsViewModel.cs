@@ -1,3 +1,4 @@
+using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LocalCashbook.Core.Contracts;
@@ -11,14 +12,23 @@ public sealed record AutoLockOption(string Text, int Minutes)
         [.. Preferences.AutoLockChoices.Select(minutes => new AutoLockOption(SettingsStrings.LocksAfter(minutes), minutes))];
 }
 
-/// <summary>What protects the ledger: the password, the recovery key, the automatic lock, and the backups.</summary>
-public sealed partial class SettingsViewModel(Services services, IDialogs dialogs, IFiles files, string dataPath) : ObservableObject
+/// <summary>
+/// What protects the ledger, what the application looks like, and what has been deleted. The first part is about the own
+/// ledger, so it is not there in the demo.
+/// </summary>
+public sealed partial class SettingsViewModel(Services services, IDialogs dialogs, ICommand toggleDemoCommand, bool isDemo) : ObservableObject
 {
     private bool _isLoading;
     private bool _isCopying;
 
-    /// <summary>Raised after a choice or a copy that the rest of the application has to know about.</summary>
+    /// <summary>Raised after a choice, a copy, or a look in the trash, which the rest of the application has to know about.</summary>
     public event EventHandler? Changed;
+
+    public ICommand ToggleDemoCommand { get; } = toggleDemoCommand;
+
+    public bool IsDemo { get; } = isDemo;
+
+    public string DemoState { get; } = isDemo ? SettingsStrings.On : SettingsStrings.Off;
 
     /// <summary>Whether the choices have been read. Before that, the page would show some that nobody has made.</summary>
     [ObservableProperty]
@@ -42,6 +52,27 @@ public sealed partial class SettingsViewModel(Services services, IDialogs dialog
     [ObservableProperty]
     public partial string ElsewhereText { get; private set; } = string.Empty;
 
+    [ObservableProperty]
+    public partial string TrashText { get; private set; } = string.Empty;
+
+    public bool IsLight
+    {
+        get => services.Appearance.Theme == Theme.Light;
+        set => Choose(Theme.Light, value);
+    }
+
+    public bool IsDark
+    {
+        get => services.Appearance.Theme == Theme.Dark;
+        set => Choose(Theme.Dark, value);
+    }
+
+    public bool IsSystem
+    {
+        get => services.Appearance.Theme == Theme.System;
+        set => Choose(Theme.System, value);
+    }
+
     /// <summary>What just happened.</summary>
     [ObservableProperty]
     public partial string Message { get; private set; } = string.Empty;
@@ -54,6 +85,13 @@ public sealed partial class SettingsViewModel(Services services, IDialogs dialog
     {
         try
         {
+            TrashText = SettingsStrings.TrashText((await services.Ledger.GetTrashAsync()).Count);
+            if (IsDemo)
+            {
+                IsLoaded = true;
+                return;
+            }
+
             var preferences = await services.Settings.GetAsync();
             var status = await services.Backups.GetStatusAsync();
             RecoveryKeyText = SettingsStrings.RecoveryKeyText(await services.Vault.GetRecoveryKeyDateAsync());
@@ -82,7 +120,16 @@ public sealed partial class SettingsViewModel(Services services, IDialogs dialog
 
     /// <summary>When it works, the whole application starts again with the restored ledger, so there is nothing left to say here.</summary>
     [RelayCommand(AllowConcurrentExecutions = true)]
-    private Task RestoreAsync() => AskAsync(new RestoreViewModel(services.Backups, files, services.Time, replacesCurrent: true), string.Empty);
+    private Task RestoreAsync() => AskAsync(new RestoreViewModel(services.Backups, services.Files, services.Time, replacesCurrent: true), string.Empty);
+
+    [RelayCommand(AllowConcurrentExecutions = true)]
+    private async Task ShowTrashAsync()
+    {
+        Say(string.Empty);
+        await dialogs.ShowAsync(new TrashViewModel(services.Ledger, services.Catalog));
+        await LoadAsync();
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
 
     [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task CopyAsync()
@@ -95,7 +142,7 @@ public sealed partial class SettingsViewModel(Services services, IDialogs dialog
         _isCopying = true;
         try
         {
-            if (await files.ChooseTargetAsync(FileKind.Backup, services.Backups.SuggestedName) is { } path)
+            if (await services.Files.ChooseTargetAsync(FileKind.Backup, services.Backups.SuggestedName) is { } path)
             {
                 await services.Backups.CopyToAsync(path);
                 await LoadAsync();
@@ -121,7 +168,7 @@ public sealed partial class SettingsViewModel(Services services, IDialogs dialog
     private string DescribeCopy(string path)
     {
         var folder = Path.GetDirectoryName(path) ?? path;
-        return OperatingSystem.IsWindows() && string.Equals(Path.GetPathRoot(path), Path.GetPathRoot(dataPath), StringComparison.OrdinalIgnoreCase)
+        return OperatingSystem.IsWindows() && string.Equals(Path.GetPathRoot(path), Path.GetPathRoot(services.DataPath), StringComparison.OrdinalIgnoreCase)
             ? SettingsStrings.CopiedToSameDrive(folder)
             : SettingsStrings.Copied(folder);
     }
@@ -157,6 +204,15 @@ public sealed partial class SettingsViewModel(Services services, IDialogs dialog
         catch (VaultLockedException)
         {
             // Locked at the same moment: this page is already gone.
+        }
+    }
+
+    /// <param name="isChosen">The one that is switched off at the same moment says so too, but only the new one counts.</param>
+    private void Choose(Theme theme, bool isChosen)
+    {
+        if (isChosen)
+        {
+            services.Appearance.Choose(theme);
         }
     }
 

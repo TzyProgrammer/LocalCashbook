@@ -36,7 +36,7 @@
               <TextBox Name="RepeatPasswordBox" Classes="highlight secret" PasswordChar="•" Text="{Binding RepeatPassword}" AutomationProperties.Name="{x:Static app:LockStrings.RepeatNewPassword}" />
             </StackPanel>
 
-            <TextBlock Classes="message" Classes.problem="{Binding IsProblem}" Text="{Binding Message}" AutomationProperties.LiveSetting="Polite" />
+            <TextBlock Classes="hint" Classes.problem="{Binding IsProblem}" Text="{Binding Message}" AutomationProperties.LiveSetting="Polite" />
             <Button Classes="large primary" HorizontalAlignment="Stretch" Content="{Binding SubmitText}" Command="{Binding SubmitCommand}" IsDefault="True" />
             <StackPanel>
               <Button Classes="link" Content="{Binding SwitchText}" Command="{Binding SwitchModeCommand}" />

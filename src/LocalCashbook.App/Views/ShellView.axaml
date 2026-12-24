@@ -13,10 +13,10 @@
             <c:BookMark Width="26" Height="28" />
             <TextBlock Classes="brand" Text="{x:Static app:CommonStrings.AppName}" />
           </StackPanel>
-          <Button DockPanel.Dock="Bottom" Classes="menu" Command="{Binding LockCommand}" ToolTip.Tip="Ctrl + L" AutomationProperties.Name="{x:Static app:ShellStrings.LockNow}">
+          <Button DockPanel.Dock="Bottom" Classes="menu" Command="{Binding LockCommand}" ToolTip.Tip="Ctrl + L" AutomationProperties.Name="{Binding LockText}">
             <StackPanel Orientation="Horizontal" Spacing="12">
-              <c:Icon Data="{x:Static c:Icons.Lock}" />
-              <TextBlock Text="{x:Static app:ShellStrings.LockNow}" VerticalAlignment="Center" />
+              <c:Icon Data="{Binding LockIcon}" />
+              <TextBlock Text="{Binding LockText}" VerticalAlignment="Center" />
             </StackPanel>
           </Button>
           <ListBox Classes="menu" ItemsSource="{Binding Pages}" SelectedItem="{Binding Current}" SelectionMode="AlwaysSelected" AutomationProperties.Name="{x:Static app:ShellStrings.Menu}">

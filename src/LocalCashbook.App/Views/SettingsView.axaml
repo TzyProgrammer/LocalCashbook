@@ -12,7 +12,7 @@
 
     <ScrollViewer Grid.Row="1" Classes="page">
       <StackPanel Spacing="26" Margin="0,22,0,0" IsVisible="{Binding IsLoaded}">
-        <Border Classes="section">
+        <Border Classes="section" IsVisible="{Binding !IsDemo}">
           <StackPanel>
             <TextBlock Classes="heading" Text="{x:Static app:SettingsStrings.Security}" />
             <Border Classes="setting">
@@ -45,7 +45,7 @@
           </StackPanel>
         </Border>
 
-        <Border Classes="section">
+        <Border Classes="section" IsVisible="{Binding !IsDemo}">
           <StackPanel>
             <TextBlock Classes="heading" Text="{x:Static app:SettingsStrings.Backup}" />
             <Border Classes="setting">
@@ -77,6 +77,51 @@
             </Border>
           </StackPanel>
         </Border>
+
+        <Border Classes="section">
+          <StackPanel>
+            <TextBlock Classes="heading" Text="{x:Static app:SettingsStrings.Look}" />
+            <Border Classes="setting">
+              <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Classes="choices" Orientation="Horizontal" Spacing="10">
+                  <RadioButton Classes="card line" GroupName="Theme" IsChecked="{Binding IsLight}" Content="{x:Static app:SettingsStrings.Light}" />
+                  <RadioButton Classes="card line" GroupName="Theme" IsChecked="{Binding IsDark}" Content="{x:Static app:SettingsStrings.Dark}" />
+                  <RadioButton Classes="card line" GroupName="Theme" IsChecked="{Binding IsSystem}" Content="{x:Static app:SettingsStrings.FollowSystem}" />
+                </StackPanel>
+                <StackPanel>
+                  <TextBlock Classes="label" Text="{x:Static app:SettingsStrings.Theme}" />
+                  <TextBlock Classes="muted" Text="{x:Static app:SettingsStrings.ThemeText}" />
+                </StackPanel>
+              </DockPanel>
+            </Border>
+          </StackPanel>
+        </Border>
+
+        <Border Classes="section">
+          <StackPanel>
+            <TextBlock Classes="heading" Text="{x:Static app:SettingsStrings.Data}" />
+            <Border Classes="setting">
+              <DockPanel>
+                <ToggleButton DockPanel.Dock="Right" Classes="switch" Content="{Binding DemoState}" IsChecked="{Binding IsDemo, Mode=OneWay}" Command="{Binding ToggleDemoCommand}" AutomationProperties.Name="{x:Static app:SettingsStrings.Demo}" />
+                <StackPanel>
+                  <TextBlock Classes="label" Text="{x:Static app:SettingsStrings.Demo}" />
+                  <TextBlock Classes="muted" Text="{x:Static app:SettingsStrings.DemoText}" />
+                </StackPanel>
+              </DockPanel>
+            </Border>
+            <Border Classes="setting">
+              <DockPanel>
+                <Button DockPanel.Dock="Right" Content="{x:Static app:SettingsStrings.ShowTrash}" Command="{Binding ShowTrashCommand}" />
+                <StackPanel>
+                  <TextBlock Classes="label" Text="{x:Static app:TrashStrings.Title}" />
+                  <TextBlock Classes="muted" Text="{Binding TrashText}" />
+                </StackPanel>
+              </DockPanel>
+            </Border>
+          </StackPanel>
+        </Border>
+
+        <TextBlock Classes="muted" TextWrapping="Wrap" Text="{x:Static app:SettingsStrings.About}" />
       </StackPanel>
     </ScrollViewer>
   </Grid>

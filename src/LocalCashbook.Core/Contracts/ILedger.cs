@@ -25,6 +25,15 @@ public interface ILedger
     /// <summary>Moves a transaction to the trash. A transfer and its fee always go together.</summary>
     Task DeleteAsync(long id);
 
+    /// <returns>What is in the trash, starting with what was deleted last.</returns>
+    Task<IReadOnlyList<DeletedEntry>> GetTrashAsync();
+
+    /// <summary>Takes a transaction out of the trash, so it counts again. <see cref="UndoAsync"/> never puts it back.</summary>
+    Task RestoreAsync(long id);
+
+    /// <summary>Deletes for good what has been in the trash for <see cref="DeletedEntry.DaysKept"/> days.</summary>
+    Task ClearTrashAsync();
+
     /// <summary>Takes back the last change. Does nothing when there is none, or when the ledger was locked in between.</summary>
     Task UndoAsync();
 }

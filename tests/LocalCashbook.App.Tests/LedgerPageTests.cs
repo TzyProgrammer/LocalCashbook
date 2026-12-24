@@ -216,7 +216,7 @@ public class LedgerPageTests
         app.Find<ListBox>("Daftar transaksi").ContainerFromIndex(0)!.Focus(NavigationMethod.Tab);
         app.Press(Key.Delete);
         await app.WaitForAsync(() => app.Page.CanUndo);
-        Assert.Equal("Transfer dihapus bersama biaya adminnya.", app.Page.Message);
+        Assert.Equal("Transfer dan biaya adminnya dipindahkan ke tempat sampah.", app.Page.Message);
         Assert.Empty(app.Page.Rows);
         app.Press(Key.Z, RawInputModifiers.Control);
         await app.WaitForAsync(() => app.Page.Rows.Count == 2);

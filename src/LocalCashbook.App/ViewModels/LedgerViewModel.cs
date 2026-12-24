@@ -166,6 +166,9 @@ public sealed partial class LedgerViewModel : ObservableObject
         }
     }
 
+    /// <summary>Stops talking about the last change, and offering to undo it, because something else may have changed since.</summary>
+    public void ForgetLastChange() => ClearNotice();
+
     /// <summary>Goes to the field after this one, or saves after the last one. This is what Enter does.</summary>
     public async Task ContinueFromAsync(LedgerField field)
     {

@@ -611,6 +611,11 @@
       </ControlTemplate>
     </Setter>
   </Style>
+  <Style Selector="RadioButton.card.line">
+    <Setter Property="Height" Value="44" />
+    <Setter Property="Padding" Value="14,11" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
   <Style Selector="RadioButton.card:pointerover">
     <Setter Property="Background" Value="{DynamicResource Hover}" />
   </Style>
@@ -693,6 +698,9 @@
   <Style Selector="Border.setting StackPanel">
     <Setter Property="VerticalAlignment" Value="Center" />
     <Setter Property="Margin" Value="0,0,32,0" />
+  </Style>
+  <Style Selector="Border.setting StackPanel.choices">
+    <Setter Property="Margin" Value="0" />
   </Style>
   <Style Selector="Border.setting TextBlock.muted">
     <Setter Property="TextWrapping" Value="Wrap" />

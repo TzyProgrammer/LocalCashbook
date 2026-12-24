@@ -18,13 +18,13 @@
     <Style Selector="TextBox.secret">
       <Setter Property="FontSize" Value="18" />
     </Style>
-    <Style Selector="TextBlock.message">
+    <Style Selector="TextBlock.hint">
       <Setter Property="MinHeight" Value="40" />
       <Setter Property="LineHeight" Value="20" />
       <Setter Property="TextWrapping" Value="Wrap" />
       <Setter Property="Foreground" Value="{DynamicResource MutedInk}" />
     </Style>
-    <Style Selector="TextBlock.message.problem">
+    <Style Selector="TextBlock.hint.problem">
       <Setter Property="Foreground" Value="{DynamicResource Red}" />
     </Style>
   </ContentControl.Styles>

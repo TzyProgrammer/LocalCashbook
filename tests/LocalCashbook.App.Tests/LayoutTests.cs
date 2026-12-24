@@ -4,6 +4,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.VisualTree;
 using LocalCashbook.App.ViewModels;
+using LocalCashbook.App.Views;
 using LocalCashbook.Core.Contracts;
 using LocalCashbook.Core.Storage;
 using static LocalCashbook.App.Tests.LedgerSteps;
@@ -18,6 +19,7 @@ public class LayoutTests
         ("Pengaturan", "Ganti kata sandi"),
         ("Pengaturan", "Buat kunci baru"),
         ("Pengaturan", "Pulihkan data"),
+        ("Pengaturan", "Lihat isi"),
         ("Dompet dan kategori", "Samakan saldo"),
     ];
 
@@ -95,7 +97,7 @@ public class LayoutTests
         }
     }
 
-    /// <summary>The smallest window, with as many backups to choose from as there can be.</summary>
+    /// <summary>The smallest window, with as many backups to choose from as there can be, and a full trash.</summary>
     [AvaloniaFact]
     public async Task Every_question_fits_in_the_smallest_window()
     {
@@ -108,23 +110,29 @@ public class LayoutTests
         for (var day = 8; day <= 17; day++)
         {
             File.Copy(backup, Path.Combine(path, $"LocalCashbook 2027-03-{day:00} otomatis.lcbackup"));
+            await RecordAndDeleteAsync(app, day);
         }
 
         foreach (var (page, question) in Questions)
         {
-            app.Open(page);
-            await app.WaitForAsync(() => app.FindAll<Button>(question).Count == 1);
-            app.Click(app.Find<Button>(question));
-            await app.WaitForAsync(() => app.ViewModel.Shell!.Dialog is not null);
-            await Task.Delay(100, TestContext.Current.CancellationToken);
+            await AskAsync(app, page, question);
             app.Photograph($"9-Pertanyaan-{question}");
             ExpectWithinReach(app, question);
+            ExpectWhole(app);
             app.Press(Key.Escape);
             await app.WaitForAsync(() => app.ViewModel.Shell!.Dialog is null);
         }
 
         app.Press(Key.L, RawInputModifiers.Control);
+        var locked = Assert.IsType<LockViewModel>(app.ViewModel.Screen);
+        ExpectWithinReach(app, "Terkunci");
+        locked.SwitchModeCommand.Execute(null);
+        ExpectWithinReach(app, "Kunci pemulihan");
+        app.Photograph("9-Kunci-pemulihan");
+        locked.SwitchModeCommand.Execute(null);
+
         await File.WriteAllBytesAsync(Path.Combine(path, "..", "ledger-1.db"), new byte[8192], TestContext.Current.CancellationToken);
+        app.Update();
         app.Type(RunningApp.Password);
         app.Press(Key.Enter);
         await app.WaitForAsync(() => app.FindAll<Button>("Pulihkan dari backup").Count == 1);
@@ -136,15 +144,20 @@ public class LayoutTests
     }
 
     /// <summary>Goes through a screen with Tab, and compares every stop with the same screen without the keyboard.</summary>
-    [AvaloniaFact]
-    public async Task The_control_that_has_the_keyboard_can_always_be_recognized()
+    [AvaloniaTheory]
+    [InlineData(Theme.Light)]
+    [InlineData(Theme.Dark)]
+    public async Task The_control_that_has_the_keyboard_can_always_be_recognized(Theme theme)
     {
         using (var first = new RunningApp())
         {
+            first.Services.Appearance.Choose(theme);
             ExpectVisibleFocus(first, "Kata sandi");
         }
 
         using var app = await RunningApp.StartUnlockedAsync(today: new DateOnly(2027, 3, 18));
+        app.Services.Appearance.Choose(theme);
+        await RecordAndDeleteAsync(app, 4);
         await RecordAsync(app, 5, "Makan", "Bakso", wallet: 3, 20_000);
         foreach (var page in app.ViewModel.Shell!.Pages)
         {
@@ -159,11 +172,7 @@ public class LayoutTests
         ExpectVisibleFocus(app, "Laporan Excel");
         foreach (var (page, question) in Questions)
         {
-            app.Open(page);
-            app.Click(app.Find<Button>(question));
-            await app.WaitForAsync(() => app.ViewModel.Shell.Dialog is not null);
-            await Task.Delay(100, TestContext.Current.CancellationToken);
-            app.Update();
+            await AskAsync(app, page, question);
             ExpectVisibleFocus(app, question);
             app.Press(Key.Escape);
             await app.WaitForAsync(() => app.ViewModel.Shell.Dialog is null);
@@ -190,6 +199,26 @@ public class LayoutTests
         }
 
         ScrollViewer? Scroller() => app.Window.GetVisualDescendants().OfType<ScrollViewer>().SingleOrDefault(one => one.Classes.Contains("page"));
+    }
+
+    private static async Task RecordAndDeleteAsync(RunningApp app, int day)
+    {
+        await RecordAsync(app, day, "Tagihan dan internet", "Internet rumah", wallet: 1, 888_888_888);
+        app.Page.SelectedRow = app.Page.Rows[0];
+        await app.Page.DeleteCommand.ExecuteAsync(null);
+        app.Update();
+    }
+
+    /// <summary>Presses a button that asks a question. Giving it the keyboard also scrolls to it.</summary>
+    private static async Task AskAsync(RunningApp app, string page, string button)
+    {
+        app.Open(page);
+        await app.WaitForAsync(() => app.FindAll<Button>(button).Count == 1);
+        app.Find<Button>(button).Focus();
+        app.Press(Key.Enter);
+        await app.WaitForAsync(() => app.ViewModel.Shell!.Dialog is not null);
+        await Task.Delay(100, TestContext.Current.CancellationToken);
+        app.Update();
     }
 
     private static List<TextBlock> AmountsOf(RunningApp app) =>
@@ -219,6 +248,12 @@ public class LayoutTests
                 start.X >= 0 && end.X <= window.Width && (canScroll || (start.Y >= 0 && end.Y <= window.Height)),
                 $"{screen}: {control} {control.Name} goes from {start} to {end}.");
             Assert.True(control.Bounds.Width >= 34, $"{screen}: {control} {control.Name} is only {control.Bounds.Width} wide.");
+        }
+
+        // Only the preview of a spreadsheet has columns that are too narrow, like the real one.
+        foreach (var text in app.Window.GetVisualDescendants().OfType<TextBlock>().Where(text => text.IsEffectivelyVisible && !text.GetVisualAncestors().OfType<ExcelPreview>().Any()))
+        {
+            Assert.False(text.TextLayout.TextLines.Any(line => line.HasCollapsed), $"{screen}: \"{text.Text}\" is cut off.");
         }
     }
 

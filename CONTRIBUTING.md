@@ -20,6 +20,7 @@ dotnet format --verify-no-changes          # also checked on GitHub
 - Do not start an empty ledger over files that cannot be read. Show the "unreadable" screen instead.
 - Balances are always calculated from the transactions, never stored.
 - Only delete a backup that the application made by itself. Any other file in that folder belongs to the owner.
+- The demo works on a ledger in memory. While it runs, the real one stays locked.
 
 ## How the code is organized
 
@@ -31,7 +32,29 @@ dotnet format --verify-no-changes          # also checked on GitHub
 ## Conventions
 
 - Names, comments, and documentation are in English. Everything on the screen is in Indonesian and lives in `src/LocalCashbook.App/Strings.cs`. The words of a report are in `src/LocalCashbook.Core/Reporting/ReportText.cs`, because the file and its preview share them.
-- Colours come from the names in `Themes/Colors.axaml`, never from a hex code in a view. Every new pair of text and background goes into `ThemeTests`.
+- Colours come from the names in `Themes/Colors.axaml`, never from a hex code in a view, so every screen works in both themes. Every new pair of text and background goes into `ThemeTests`.
 - Every screen must work with only the keyboard, and show where the keyboard is. Tests in `LocalCashbook.App.Tests` drive the real window that way.
-- An amount is never cut off, not even in the smallest window. `LayoutTests` checks every page.
+- An amount or an explanation is never cut off, not even in the smallest window. `LayoutTests` checks every page.
 - Package versions are locked. After changing `Directory.Packages.props`, run `dotnet restore` and commit the lock files. xunit.v3 stays on 3.x until Avalonia.Headless.XUnit supports 4.x.
+
+## The pictures in the README
+
+They are drawn by `ReadmeTests`, from the demo. After changing a screen, make them again and commit them:
+
+```powershell
+$env:SCREENSHOTS = "$PWD\docs\images"
+dotnet test --project tests/LocalCashbook.App.Tests --filter-class "*ReadmeTests"
+Remove-Item Env:SCREENSHOTS
+```
+
+## Making a release
+
+1. Run the *Release* workflow by hand on GitHub. It only makes the packages, so they can be tried first.
+2. Push a tag. `v1.0.0-rc.1` becomes a pre-release, and `v1.0.0` a release:
+
+```sh
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+The tag decides the version. In between, a build calls itself by the version in `Directory.Build.props`.

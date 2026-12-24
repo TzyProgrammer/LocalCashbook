@@ -4,12 +4,12 @@ using Microsoft.Data.Sqlite;
 
 namespace LocalCashbook.Core.Storage;
 
-public sealed class Settings(Vault vault) : ISettings
+public sealed class Settings(LedgerStore store) : ISettings
 {
     private const string On = "on";
     private const string Off = "off";
 
-    public Task<Preferences> GetAsync() => vault.QueryAsync(connection => new Preferences(
+    public Task<Preferences> GetAsync() => store.QueryAsync(connection => new Preferences(
         int.TryParse(SettingsTable.Read(connection, SettingsTable.AutoLockMinutes), NumberStyles.None, CultureInfo.InvariantCulture, out var minutes)
             && Preferences.AutoLockChoices.Contains(minutes)
             ? minutes
@@ -26,7 +26,7 @@ public sealed class Settings(Vault vault) : ISettings
             throw new ArgumentOutOfRangeException(nameof(preferences), preferences.AutoLockMinutes, "This is not one of the choices.");
         }
 
-        return vault.ChangeAsync(connection =>
+        return store.ChangeAsync(connection =>
         {
             SettingsTable.Write(connection, SettingsTable.AutoLockMinutes, preferences.AutoLockMinutes.ToString(CultureInfo.InvariantCulture));
             SettingsTable.Write(connection, SettingsTable.WeeklyReminder, preferences.HasWeeklyReminder ? On : Off);

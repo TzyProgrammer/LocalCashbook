@@ -8,6 +8,9 @@ public sealed class InstanceLock : IDisposable
 {
     private readonly FileStream _file;
 
+    /// <summary>The installer looks for this name, because it can only replace the files of an application that is closed.</summary>
+    private readonly Mutex? _sign = OperatingSystem.IsWindows() && !DataFolder.IsForDevelopment ? new Mutex(initiallyOwned: false, "LocalCashbook") : null;
+
     private InstanceLock(FileStream file) => _file = file;
 
     /// <returns><see langword="null"/> when another application already uses the folder.</returns>
@@ -26,5 +29,9 @@ public sealed class InstanceLock : IDisposable
         }
     }
 
-    public void Dispose() => _file.Dispose();
+    public void Dispose()
+    {
+        _file.Dispose();
+        _sign?.Dispose();
+    }
 }

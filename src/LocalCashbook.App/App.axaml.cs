@@ -35,7 +35,7 @@ public sealed class App : Application
         var instance = InstanceLock.TryAcquire(folder);
         if (instance is null)
         {
-            desktop.MainWindow = new AlreadyOpenWindow();
+            desktop.MainWindow = new AlreadyOpenWindow { RequestedThemeVariant = new Appearance(folder).Variant };
             return;
         }
 
@@ -43,7 +43,7 @@ public sealed class App : Application
         var vault = new Vault(folder, time);
         var autoLock = new AutoLock(vault, time);
         var window = new MainWindow();
-        window.DataContext = new MainViewModel(Services.Create(vault, folder, time), autoLock, new WindowFiles(window), folder.Path);
+        window.DataContext = new MainViewModel(Services.Create(vault, folder, time, autoLock, new WindowFiles(window)));
         autoLock.Watch(window);
 
         desktop.MainWindow = window;

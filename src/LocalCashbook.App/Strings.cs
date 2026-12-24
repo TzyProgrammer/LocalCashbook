@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Reflection;
 using LocalCashbook.Core.Contracts;
 using LocalCashbook.Core.Reporting;
 using LocalCashbook.Core.Rules;
@@ -11,6 +12,7 @@ internal static class CommonStrings
 {
     public const string AppName = "LocalCashbook";
     public const string WindowTitle = DataFolder.IsForDevelopment ? $"{AppName} (data uji coba)" : AppName;
+    public const string DemoTitle = $"{AppName} (mode demo)";
     public const string Back = "Kembali";
     public const string Next = "Lanjut";
     public const string Close = "Tutup";
@@ -70,6 +72,7 @@ internal static class SetupStrings
     public const string WalletNameMissing = "Ada dompet yang belum punya nama.";
     public const string Start = "Mulai mencatat";
     public const string Working = "Menyiapkan buku kas...";
+    public const string Demo = "Coba dulu dengan data contoh";
     public const string Restore = "Sudah punya backup? Pulihkan datanya";
     public const string CreateFailed = "Buku kas belum bisa dibuat karena datanya gagal ditulis. Periksa sisa ruang di laptop, lalu coba lagi.";
 
@@ -130,7 +133,9 @@ internal static class ShellStrings
     public const string Catalog = "Dompet dan kategori";
     public const string Settings = "Pengaturan";
     public const string LockNow = "Kunci sekarang";
+    public const string LeaveDemo = "Keluar dari demo";
 
+    public const string Demo = "Ini mode demo. Semua datanya karangan, dan yang kamu ubah di sini tidak disimpan.";
     public const string Later = "Nanti";
     public const string BackupFailed = "Backup otomatis gagal dibuat. Periksa sisa ruang di laptop, lalu kunci dan buka lagi aplikasinya.";
     public const string NeverCopied = "Backup-mu belum pernah disalin ke luar laptop. Kalau laptopnya rusak, catatannya ikut hilang.";
@@ -193,11 +198,32 @@ internal static class SettingsStrings
     public const string On = "Aktif";
     public const string Off = "Mati";
 
+    public const string Look = "Tampilan";
+    public const string Theme = "Tema";
+    public const string ThemeText = "Kertas untuk siang hari, Karbon untuk malam hari.";
+    public const string Light = "Kertas";
+    public const string Dark = "Karbon";
+    public const string FollowSystem = "Ikuti sistem";
+
+    public const string Data = "Data";
+    public const string Demo = "Mode demo";
+    public const string DemoText = "Menampilkan data contoh, misalnya untuk tangkapan layar. Data aslimu terkunci dan tidak berubah.";
+    public const string ShowTrash = "Lihat isi";
+
+    /// <summary>The version without the number of the commit, which comes after a plus sign.</summary>
+    public static readonly string About =
+        $"{CommonStrings.AppName} {typeof(App).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion.Split('+')[0]}. "
+        + "Aplikasi ini tidak pernah memakai internet, jadi cek sendiri versi barunya di github.com/TzyProgrammer/LocalCashbook.";
+
     public const string PasswordChanged = "Kata sandi sudah diganti. Backup yang lama tetap dibuka dengan kata sandi lama.";
     public const string RecoveryKeyRenewed = "Kunci pemulihan baru sudah berlaku. Kunci lama hanya masih berguna untuk backup yang lama.";
     public const string CopyFailed = "Salinan belum dibuat karena filenya gagal ditulis. Periksa flashdisk atau foldernya, lalu coba lagi.";
 
     private const string CopyAdvice = "Simpan di flashdisk atau hard disk eksternal supaya data aman kalau laptop rusak.";
+
+    public static string TrashText(int transactions) => transactions == 0
+        ? $"Kosong. Transaksi yang dihapus disimpan di sini selama {DeletedEntry.DaysKept} hari."
+        : $"{LedgerStrings.Count(transactions)}. Dihapus permanen {DeletedEntry.DaysKept} hari setelah masuk ke sini.";
 
     public static string LocksAfter(int minutes) => $"Setelah {AmountText.Format(minutes)} menit";
 
@@ -279,6 +305,22 @@ internal static class RestoreStrings
     public static string Restored(BackupInfo backup, DateOnly today) => $"Data sudah kembali seperti backup {DateText.Moment(backup.CreatedAt, today)}.";
 
     private static string Capitalize(string text) => char.ToUpperInvariant(text[0]) + text[1..];
+}
+
+internal static class TrashStrings
+{
+    public const string Title = "Tempat sampah";
+    public static readonly string Text = $"Transaksi yang dihapus disimpan di sini selama {DeletedEntry.DaysKept} hari. Selama itu masih bisa dipulihkan, dan saldonya ikut kembali.";
+    public const string List = "Transaksi yang dihapus";
+    public const string Date = LedgerStrings.Date;
+    public const string What = "Transaksi";
+    public const string Category = LedgerStrings.Category;
+    public const string Amount = "Nominal";
+    public const string GoneOn = "Hilang pada";
+    public const string Restore = RestoreStrings.Restore;
+    public const string Empty = "Tempat sampah kosong.";
+
+    public static string Restored(string what, long amount) => $"{what}, {CommonStrings.Rupiah(amount)}, sudah kembali ke buku kas.";
 }
 
 internal static class PeriodStrings
@@ -543,9 +585,9 @@ internal static class LedgerStrings
         _ => $"Tersimpan. {what}, {CommonStrings.Rupiah(amount)}{WithFee(fee)}.",
     };
 
-    public static string Deleted(string what) => $"{what} dihapus.";
+    public static string Deleted(string what) => $"{what} dipindahkan ke tempat sampah.";
 
-    public static string DeletedWithFee(string what) => $"{what} dihapus bersama biaya adminnya.";
+    public static string DeletedWithFee(string what) => $"{what} dan biaya adminnya dipindahkan ke tempat sampah.";
 
     public static string DateInFuture(DateOnly date) => $"{DateText.DayAndMonth(date)} belum terjadi. Buku kas hanya mencatat yang sudah terjadi.";
 

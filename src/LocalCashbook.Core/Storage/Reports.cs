@@ -5,14 +5,14 @@ using Microsoft.Data.Sqlite;
 
 namespace LocalCashbook.Core.Storage;
 
-public sealed class Reports(Vault vault, TimeProvider? time = null) : IReports
+public sealed class Reports(LedgerStore store, TimeProvider? time = null) : IReports
 {
     private readonly TimeProvider _time = time ?? TimeProvider.System;
 
     public Task<Report> GetAsync(Period period)
     {
         ArgumentNullException.ThrowIfNull(period);
-        return vault.QueryAsync(connection => new Report(Insights.Read(connection, period, _time.Today()), ReadLines(connection, period)));
+        return store.QueryAsync(connection => new Report(Insights.Read(connection, period, _time.Today()), ReadLines(connection, period)));
     }
 
     public Task ExportExcelAsync(Report report, string path)

@@ -33,29 +33,34 @@ public sealed class Ledger : ILedger
         )
         """;
 
-    private readonly Vault _vault;
+    /// <summary>What has been in the trash long enough. A fee follows its transfer by itself.</summary>
+    private const string Expired = "fee_of IS NULL AND date(deleted_at, $kept) <= $today";
+
+    private static readonly string Kept = string.Create(CultureInfo.InvariantCulture, $"+{DeletedEntry.DaysKept} days");
+
+    private readonly LedgerStore _store;
     private readonly TimeProvider _time;
     private Action<SqliteConnection>? _undo;
 
-    public Ledger(Vault vault, TimeProvider? time = null)
+    public Ledger(LedgerStore store, TimeProvider? time = null)
     {
-        ArgumentNullException.ThrowIfNull(vault);
-        _vault = vault;
+        ArgumentNullException.ThrowIfNull(store);
+        _store = store;
         _time = time ?? TimeProvider.System;
 
         // The old amounts and notes in it must not stay in memory after locking.
-        vault.StateChanged += (_, _) => _undo = null;
+        store.StateChanged += (_, _) => _undo = null;
     }
 
     public Task<LedgerPage> GetAsync(LedgerFilter filter)
     {
         ArgumentNullException.ThrowIfNull(filter);
-        return _vault.QueryAsync(connection => GetPage(connection, filter));
+        return _store.QueryAsync(connection => GetPage(connection, filter));
     }
 
-    public Task<Entry> GetEntryAsync(long id) => _vault.QueryAsync(connection => Find(connection, id));
+    public Task<Entry> GetEntryAsync(long id) => _store.QueryAsync(connection => Find(connection, id));
 
-    public Task<long?> GetLastWalletAsync() => _vault.QueryAsync<long?>(connection => connection.Query(
+    public Task<long?> GetLastWalletAsync() => _store.QueryAsync<long?>(connection => connection.Query(
         "SELECT wallet_id FROM transactions WHERE deleted_at IS NULL AND type <> 'transfer' AND fee_of IS NULL ORDER BY id DESC LIMIT 1",
         row => row.GetInt64(0)) is [var wallet] ? wallet : null);
 
@@ -81,16 +86,36 @@ public sealed class Ledger : ILedger
         {
             var entry = Find(connection, id);
             var main = entry.FeeOf ?? entry.Id;
-            var now = _time.GetLocalNow().ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
-            SetDeletedAt(connection, main, now);
+            SetDeletedAt(connection, main, TextOf(_time.GetLocalNow()));
             return (main, c => SetDeletedAt(c, main, null));
         });
+
+    public Task<IReadOnlyList<DeletedEntry>> GetTrashAsync() => _store.QueryAsync<IReadOnlyList<DeletedEntry>>(connection => connection.Query(
+        $"""
+        SELECT {EntryColumns}, date(t.deleted_at, $kept)
+        FROM transactions t
+        WHERE t.deleted_at IS NOT NULL AND t.fee_of IS NULL
+        ORDER BY t.deleted_at DESC, t.id DESC
+        """,
+        row => new DeletedEntry(ReadEntry(row), row.GetFieldValue<DateOnly>(10)),
+        ("$kept", Kept)));
+
+    public Task RestoreAsync(long id) => _store.ChangeAsync(connection => SetDeletedAt(connection, id, null));
+
+    public async Task ClearTrashAsync()
+    {
+        (string, object?)[] now = [("$kept", Kept), ("$today", _time.Today())];
+        if (await _store.QueryAsync(connection => connection.Number($"SELECT count(*) FROM transactions WHERE {Expired}", now)) > 0)
+        {
+            await _store.ChangeAsync(connection => connection.Execute($"DELETE FROM transactions WHERE {Expired}", now));
+        }
+    }
 
     public async Task UndoAsync()
     {
         if (_undo is { } undo)
         {
-            await _vault.ChangeAsync(connection =>
+            await _store.ChangeAsync(connection =>
             {
                 undo(connection);
                 return true;
@@ -161,7 +186,7 @@ public sealed class Ledger : ILedger
     private static Entry ToEntry(NewTransfer transfer) =>
         new(0, transfer.Date, EntryType.Transfer, transfer.Amount, transfer.FromWalletId, transfer.ToWalletId, null, transfer.Note.Trim(), null, transfer.Fee);
 
-    private static (long Id, Action<SqliteConnection> Undo) Add(SqliteConnection connection, Entry entry)
+    internal static (long Id, Action<SqliteConnection> Undo) Add(SqliteConnection connection, Entry entry)
     {
         var id = connection.Number(
             """
@@ -226,8 +251,12 @@ public sealed class Ledger : ILedger
         }
     }
 
-    private static void SetDeletedAt(SqliteConnection connection, long id, string? time) => connection.Execute(
+    /// <param name="time">From <see cref="TextOf"/>, or <see langword="null"/> to take it out of the trash.</param>
+    internal static int SetDeletedAt(SqliteConnection connection, long id, string? time) => connection.Execute(
         "UPDATE transactions SET deleted_at = $time WHERE id = $id OR fee_of = $id", ("$time", time), ("$id", id));
+
+    /// <param name="time">On the clock of the owner.</param>
+    internal static string TextOf(DateTimeOffset time) => time.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
 
     private Rejection? FindProblem(SqliteConnection connection, NewEntry entry, long? currentCategory)
     {
@@ -269,7 +298,7 @@ public sealed class Ledger : ILedger
         Func<SqliteConnection, Rejection?> findProblem,
         Func<SqliteConnection, (long Id, Action<SqliteConnection> Undo)> change)
     {
-        var (outcome, undo) = await _vault.ChangeAsync<(Outcome<Entry>, Action<SqliteConnection>?)>(connection =>
+        var (outcome, undo) = await _store.ChangeAsync<(Outcome<Entry>, Action<SqliteConnection>?)>(connection =>
         {
             if (findProblem(connection) is { } reason)
             {
@@ -280,7 +309,7 @@ public sealed class Ledger : ILedger
             return (new(Find(connection, id), null), undo);
         });
 
-        if (undo is not null && _vault.State == VaultState.Unlocked)
+        if (undo is not null && _store.State == VaultState.Unlocked)
         {
             _undo = undo;
         }

@@ -12,7 +12,8 @@
 
   <PropertyGroup>
     <Product>LocalCashbook</Product>
-    <Version>0.1.0</Version>
+    <!-- A release gets its own version from the tag. -->
+    <Version>1.0.0-dev</Version>
     <Authors>Tarich Ziad</Authors>
     <Copyright>Copyright (c) 2026 Tarich Ziad</Copyright>
   </PropertyGroup>

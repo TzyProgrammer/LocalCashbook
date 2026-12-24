@@ -1,6 +1,6 @@
 # Third-party notices
 
-LocalCashbook contains the work of others, under these licenses.
+LocalCashbook contains the work of others, under these licenses. The texts of the MIT, Apache-2.0, and ISC licenses are in the folder [licenses](licenses). A package that can be installed also has the licenses and notices that some of these parts bring along, such as those of .NET, Skia, and HarfBuzz.
 
 | Component | License | Copyright |
 | --- | --- | --- |
@@ -12,7 +12,7 @@ LocalCashbook contains the work of others, under these licenses.
 | [SkiaSharp and HarfBuzzSharp](https://github.com/mono/SkiaSharp) | MIT | Microsoft Corporation |
 | [Skia](https://skia.org) and [ANGLE](https://github.com/google/angle) | BSD-3-Clause | Google LLC and the project authors |
 | [HarfBuzz](https://github.com/harfbuzz/harfbuzz) | Old MIT | The HarfBuzz project authors |
-| [SQLite3 Multiple Ciphers](https://github.com/utelle/SQLite3MultipleCiphers) | MIT | 2023-2026 Ulrich Telle and others |
+| [SQLite3 Multiple Ciphers](https://github.com/utelle/SQLite3MultipleCiphers) | MIT | 2019-2026 Ulrich Telle and others |
 | [SQLite](https://sqlite.org/copyright.html) | Public domain | |
 | [SQLitePCLRaw](https://github.com/ericsink/SQLitePCL.raw) | Apache-2.0 | 2014-2025 SourceGear, LLC |
 | [Konscious.Security.Cryptography](https://github.com/kmaragon/Konscious.Security.Cryptography) | MIT | 2024 Keef Aragon |
@@ -22,4 +22,4 @@ LocalCashbook contains the work of others, under these licenses.
 | [RBush](https://github.com/viceroypenguin/RBush) | MIT | 2017-2024 Turning Code, LLC and others |
 | [SixLabors.Fonts](https://github.com/SixLabors/Fonts) 1.0 | Apache-2.0 | Six Labors and contributors |
 | [Plus Jakarta Sans](https://github.com/tokotype/PlusJakartaSans) | [OFL-1.1](src/LocalCashbook.App/Assets/Fonts/OFL.txt) | 2020 The Plus Jakarta Sans Project Authors |
-| [Lucide](https://lucide.dev) | ISC | The Lucide contributors |
+| [Lucide](https://lucide.dev) | ISC, and MIT for the icons that come from Feather | 2026 Lucide Icons and Contributors, 2013-2026 Cole Bemis |
