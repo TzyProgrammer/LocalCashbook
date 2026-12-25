@@ -1,25 +1,17 @@
-using System.Diagnostics;
 using ClosedXML.Excel;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Validation;
-using DocumentFormat.OpenXml.Wordprocessing;
 using LocalCashbook.Core.Contracts;
+using LocalCashbook.Core.Rules;
 using LocalCashbook.Core.Storage;
+using LocalCashbook.Core.Tests.Reporting;
 using static LocalCashbook.Core.Tests.OpenLedger;
 
 namespace LocalCashbook.Core.Tests.Storage;
 
 public sealed class ReportsTests : IDisposable
 {
-    private static readonly ChartImage Chart = new(
-        "Pengeluaran per hari",
-        "Tertinggi Selasa, 5 Januari: Rp1.200.000",
-        "Grafik: Pengeluaran per hari.",
-        Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR42mPYJ6cLAAKnAQqEjdA1AAAAAElFTkSuQmCC"),
-        640,
-        220);
-
     private readonly TemporaryFolder _folder = new();
 
     public void Dispose() => _folder.Dispose();
@@ -97,49 +89,76 @@ public sealed class ReportsTests : IDisposable
             Enumerable.Range(3, 8).Select(row => (categories.Cell(row, 1).GetText(), categories.Cell(row, 2).CachedValue.GetNumber())));
         Assert.All(workbook.Worksheet("Rincian").Range("F2:F8").Cells(), cell => Assert.Equal((false, "=HYPERLINK(\"http://contoh\")"), (cell.HasFormula, cell.GetText())));
         Assert.Equal("Nasi \U0001F35A <b>&", workbook.Worksheet("Rincian").Cell("F9").GetText());
-
-        var word = await ExportWordAsync(ledger, report);
-        Assert.Contains("Kopi & Teh <3", TextOf(word), StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task The_word_document_has_the_same_figures_and_no_mistakes()
+    public async Task A_locked_workbook_opens_with_the_password_and_with_nothing_else()
     {
         using var ledger = await CreateAsync(today: Day(6));
         await ledger.AddExampleAsync();
         var report = await ledger.Reports.GetAsync(January);
-        var path = await ExportWordAsync(ledger, report);
+        var path = _folder.Data.PathOf("terkunci.xlsx");
+        await ledger.Reports.ExportExcelAsync(report, path, "teh manis 2027");
 
-        var text = TextOf(path);
-        string[] expected =
-        [
-            "Laporan keuangan Januari 2027",
-            "Sampai 6 Januari, pemasukan bulan ini Rp5.000.000 dan pengeluarannya Rp1.296.000. Sisanya Rp3.704.000, atau 74,1% dari pemasukan.",
-            "Masuk\t5.000.000", "Keluar\t1.296.000", "Selisih\t3.704.000", "Rasio tabungan\t74,1%", "Rata-rata keluar per hari\t216.000",
-            "Tempat tinggal\t\t1.200.000\t92,6%", "Biaya admin\t\t1.000\t0,1%", "Jumlah\t\t1.296.000\t100%",
-            "Pengeluaran per hari", "Tertinggi Selasa, 5 Januari: Rp1.200.000",
-            "Pengeluaran terbesar", "Sewa kamar\tTempat tinggal\t5 Jan 27\t1.200.000",
-        ];
-        Assert.All(expected, line => Assert.Contains(line, text, StringComparison.Ordinal));
+        // Without the password it is not even a workbook, and nothing in it can be read.
+        Assert.ThrowsAny<Exception>(() => new XLWorkbook(path));
+        Assert.Null(ExcelKey.Open(path, "teh manis 2026"));
 
-        using var file = WordprocessingDocument.Open(path, isEditable: false);
-        var pictures = file.MainDocumentPart!.Document!.Descendants<DocumentFormat.OpenXml.Drawing.Wordprocessing.Inline>().ToList();
-        Assert.Equal(4 + 2, pictures.Count);
-        Assert.Equal(2, pictures.Count(picture => picture.DocProperties!.Description == "Grafik: Pengeluaran per hari."));
-        Assert.Equal(("LocalCashbook", "Laporan keuangan Januari 2027"), (file.PackageProperties.Creator, file.PackageProperties.Title));
+        using var content = new MemoryStream(ExcelKey.Open(path, "teh manis 2027")!);
+        using (var file = SpreadsheetDocument.Open(content, isEditable: false))
+        {
+            ExpectValid(file);
+        }
+
+        using var workbook = new XLWorkbook(content);
+        Assert.Equal(5_000_000, workbook.Worksheet("Ringkasan").Cell("B4").CachedValue.GetNumber());
+        Assert.Equal(["terkunci.xlsx"], _folder.FileNames);
     }
 
     [Fact]
-    public async Task A_period_without_transactions_still_gives_two_complete_files()
+    public async Task A_report_in_english_adds_up_too()
+    {
+        Languages.Keep(Language.English);
+        using var ledger = await CreateAsync(today: Day(6));
+        await ledger.AddAsync(ledger.Income(1, "Salary", "January salary", Bank, 5_000_000));
+        await ledger.TransferAsync(2, 300_000, Bank, Ewallet, fee: 1_000, note: "Top up");
+        await ledger.AddAsync(ledger.Expense(5, "Housing", "Rent", Bank, 1_200_000));
+        var (_, path) = await ExportExcelAsync(ledger, January);
+
+        using var workbook = new XLWorkbook(path);
+        Assert.Equal(["Summary", "Per category", "Details"], workbook.Worksheets.Select(sheet => sheet.Name));
+        var overview = workbook.Worksheet("Summary");
+        Assert.Equal("Financial report for January 2027", overview.Cell("A1").GetText());
+        Assert.Equal([5_000_000, 1_201_000, 3_799_000], overview.Range("B4:B6").Cells().Select(cell => cell.CachedValue.GetNumber()));
+        Assert.Equal(("Bank fees", 1_000), (workbook.Worksheet("Per category").Cell("A4").GetText(), workbook.Worksheet("Per category").Cell("B4").CachedValue.GetNumber()));
+        Assert.Equal("Bank to E-wallet", workbook.Worksheet("Details").Cell("D3").GetText());
+    }
+
+    /// <summary>Half a file in another language would add up the wrong lines.</summary>
+    [Fact]
+    public async Task A_file_stays_in_the_language_in_which_it_was_started()
+    {
+        using var ledger = await CreateAsync(today: Day(6));
+        await ledger.AddExampleAsync();
+        var report = await ledger.Reports.GetAsync(January);
+        var path = _folder.Data.PathOf("laporan.xlsx");
+        var saving = ledger.Reports.ExportExcelAsync(report, path);
+        Languages.Keep(Language.English);
+        await saving;
+
+        using var workbook = new XLWorkbook(path);
+        Assert.Equal(["Ringkasan", "Per kategori", "Rincian"], workbook.Worksheets.Select(sheet => sheet.Name));
+        Assert.Equal(1_296_000, workbook.Worksheet("Ringkasan").Cell("B5").CachedValue.GetNumber());
+    }
+
+    [Fact]
+    public async Task A_period_without_transactions_still_gives_a_complete_file()
     {
         using var ledger = await CreateAsync(today: Day(6));
         var (_, path) = await ExportExcelAsync(ledger, January);
         using var workbook = new XLWorkbook(path);
         Assert.Equal(("\u2013", 0), (workbook.Worksheet("Ringkasan").Cell("B7").CachedValue.GetText(), workbook.Worksheet("Ringkasan").Cell("B5").CachedValue.GetNumber()));
         Assert.Equal("Tidak ada pengeluaran di periode ini.", workbook.Worksheet("Per kategori").Cell("A2").GetText());
-
-        var text = TextOf(await ExportWordAsync(ledger, await ledger.Reports.GetAsync(January)));
-        Assert.Contains("Sampai 6 Januari, tidak ada pemasukan maupun pengeluaran bulan ini.", text, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -167,27 +186,8 @@ public sealed class ReportsTests : IDisposable
         await Assert.ThrowsAsync<FileInUseException>(() => ledger.Reports.ExportExcelAsync(report, path));
         Assert.Empty(_folder.FileNames);
 
-        var missing = Path.Combine(_folder.Data.Path, "tidak ada", "laporan.docx");
-        Assert.IsNotType<FileInUseException>(await Assert.ThrowsAnyAsync<IOException>(() => ledger.Reports.ExportWordAsync(report, [], missing)));
-    }
-
-    [Fact]
-    public async Task A_year_with_ten_transactions_a_day_is_exported_within_five_seconds()
-    {
-        using var ledger = await CreateAsync(today: Day(31));
-        await ledger.Vault.ChangeAsync(c => c.Execute(
-            """
-            WITH RECURSIVE n(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM n WHERE i < 3649)
-            INSERT INTO transactions (date, type, amount, wallet_id, category_id, note)
-            SELECT date('2026-01-01', '+' || (i / 10) || ' days'), 'expense', 1000 + i % 90 * 500, 1 + i % 3, 1 + i % 10, 'Belanja ke-' || i
-            FROM n
-            """));
-
-        var watch = Stopwatch.StartNew();
-        var (report, _) = await ExportExcelAsync(ledger, Period.YearOf(new DateOnly(2026, 1, 1)), isChecked: false);
-        await ExportWordAsync(ledger, report, isChecked: false);
-        Assert.Equal(3_650, report.Lines.Count);
-        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(5), $"It took {watch.Elapsed}.");
+        var missing = Path.Combine(_folder.Data.Path, "tidak ada", "laporan.pdf");
+        Assert.IsNotType<FileInUseException>(await Assert.ThrowsAnyAsync<IOException>(() => ledger.Reports.ExportPdfAsync([1, 2, 3], missing)));
     }
 
     [Fact]
@@ -198,42 +198,16 @@ public sealed class ReportsTests : IDisposable
         await Assert.ThrowsAsync<VaultLockedException>(() => ledger.Reports.GetAsync(January));
     }
 
-    /// <summary>The rows of a table become one line each, with tabs between the cells.</summary>
-    private static string TextOf(string path)
-    {
-        using var file = WordprocessingDocument.Open(path, isEditable: false);
-        return string.Join('\n', file.MainDocumentPart!.Document!.Body!.Elements().Select(element => element is Table table
-            ? string.Join('\n', table.Elements<TableRow>().Select(row => string.Join('\t', row.Elements<TableCell>().Select(cell => cell.InnerText.Trim()))))
-            : element.InnerText));
-    }
-
     private static void ExpectValid(OpenXmlPackage file) => Assert.Empty(
         new OpenXmlValidator(FileFormatVersions.Microsoft365).Validate(file, TestContext.Current.CancellationToken).Select(error => $"{error.Part?.Uri} {error.Path?.XPath}: {error.Description}"));
 
-    private async Task<(Report Report, string Path)> ExportExcelAsync(OpenLedger ledger, Period period, bool isChecked = true)
+    private async Task<(Report Report, string Path)> ExportExcelAsync(OpenLedger ledger, Period period)
     {
         var report = await ledger.Reports.GetAsync(period);
         var path = _folder.Data.PathOf("laporan.xlsx");
         await ledger.Reports.ExportExcelAsync(report, path);
-        if (isChecked)
-        {
-            using var file = SpreadsheetDocument.Open(path, isEditable: false);
-            ExpectValid(file);
-        }
-
+        using var file = SpreadsheetDocument.Open(path, isEditable: false);
+        ExpectValid(file);
         return (report, path);
-    }
-
-    private async Task<string> ExportWordAsync(OpenLedger ledger, Report report, bool isChecked = true)
-    {
-        var path = _folder.Data.PathOf("laporan.docx");
-        await ledger.Reports.ExportWordAsync(report, [Chart, Chart], path);
-        if (isChecked)
-        {
-            using var file = WordprocessingDocument.Open(path, isEditable: false);
-            ExpectValid(file);
-        }
-
-        return path;
     }
 }

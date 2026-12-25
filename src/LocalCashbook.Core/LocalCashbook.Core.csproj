@@ -5,9 +5,9 @@
 
   <ItemGroup>
     <PackageReference Include="ClosedXML" />
-    <PackageReference Include="DocumentFormat.OpenXml" />
     <PackageReference Include="Konscious.Security.Cryptography.Argon2" />
     <PackageReference Include="Microsoft.Data.Sqlite.Core" />
+    <PackageReference Include="OpenMcdf" />
     <PackageReference Include="SQLite3MC.PCLRaw.bundle" />
   </ItemGroup>
 

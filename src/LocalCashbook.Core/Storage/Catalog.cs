@@ -63,6 +63,19 @@ public sealed class Catalog(LedgerStore store, TimeProvider? time = null) : ICat
         return true;
     });
 
+    public Task TranslateAsync() => store.QueryAsync(connection =>
+    {
+        try
+        {
+            StartingData.Translate(connection);
+            return true;
+        }
+        catch (SqliteException e)
+        {
+            throw new IOException("The names could not be written.", e);
+        }
+    });
+
     private static List<Wallet> ReadWallets(SqliteConnection connection) => connection.Query(
         """
         SELECT w.id, w.name, w.kind, w.opening_balance, b.balance,
@@ -117,14 +130,15 @@ public sealed class Catalog(LedgerStore store, TimeProvider? time = null) : ICat
             """
             INSERT INTO transactions (date, type, amount, wallet_id, category_id, note)
             SELECT $date, type, $amount, $wallet, id, $note
-            FROM categories WHERE name = $category AND type = $type
+            FROM categories WHERE is_system AND name IN ($category, $translated) AND type = $type
             RETURNING id
             """,
             ("$date", today),
             ("$amount", Math.Abs(difference)),
             ("$wallet", wallet.Id),
             ("$note", StartingData.UnrecordedNote),
-            ("$category", StartingData.UnrecordedCategory),
+            ("$category", StartingData.UnrecordedCategory.Indonesian),
+            ("$translated", StartingData.UnrecordedCategory.English),
             ("$type", EntryTypeText.ToDatabase(difference > 0 ? EntryType.Income : EntryType.Expense)));
 
     private Task<Outcome<Wallet>> SaveWalletAsync(long? id, NewWallet wallet) => store.ChangeAsync(connection =>

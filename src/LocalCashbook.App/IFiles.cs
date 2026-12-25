@@ -4,11 +4,11 @@ namespace LocalCashbook.App;
 /// <param name="Extension">Without the dot.</param>
 public sealed record FileKind(string Name, string Extension)
 {
-    public static FileKind Word { get; } = new(FileStrings.Word, "docx");
+    public static FileKind Pdf => new(FileStrings.Pdf, "pdf");
 
-    public static FileKind Excel { get; } = new(FileStrings.Excel, "xlsx");
+    public static FileKind Excel => new(FileStrings.Excel, "xlsx");
 
-    public static FileKind Backup { get; } = new(FileStrings.Backup, "lcbackup");
+    public static FileKind Backup => new(FileStrings.Backup, "lcbackup");
 }
 
 /// <summary>Files outside the application. The windows for choosing them belong to the operating system.</summary>

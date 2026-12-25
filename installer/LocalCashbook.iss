@@ -50,11 +50,25 @@ WizardImageFile=
 WizardImageBackColor=#1E2C7A
 WizardSmallImageFile=
 
-[Languages]
-Name: "id"; MessagesFile: "compiler:Default.isl,Indonesian.isl"
+[Messages]
+; Only where the standard text does not say what the owner wants to know.
+SetupWindowTitle=Install %1
+WizardSelectTasks=Install LocalCashbook
+SelectTasksDesc=Only for your own Windows account, so it needs no administrator.
+SelectTasksLabel2=Afterwards, you can open it from the Start menu. An earlier version is updated, and your cashbook stays exactly as it is.
+FinishedHeadingLabel=LocalCashbook is installed
+FinishedLabelNoIcons=You can open it from the Start menu.
+FinishedLabel=You can open it from the Start menu.
+ClickFinish=Click Finish to close this window.
+ExitSetupMessage=LocalCashbook is not installed yet. Stop now?
+SetupAppRunningError=LocalCashbook is still open.%n%nClose it first, and then click OK.
+UninstallAppRunningError=LocalCashbook is still open.%n%nClose it first, and then click OK.
+ConfirmUninstall=Remove %1 from this computer?%n%nYour cashbook and its backups are not deleted.
+UninstalledAll=%1 has been removed.%n%nYour cashbook and its backups are still in the folder AppData\Local\LocalCashbook. Install the application again at any time to open them.
+UninstalledMost=%1 has been removed, except for some files that could not be deleted. You can delete those yourself.%n%nYour cashbook and its backups are still in the folder AppData\Local\LocalCashbook.
 
 [Tasks]
-Name: "desktop"; Description: "Buat juga pintasan di desktop"; Flags: unchecked
+Name: "desktop"; Description: "Also make a shortcut on the desktop"; Flags: unchecked
 
 [Files]
 Source: "{#App}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs
@@ -64,7 +78,7 @@ Name: "{autoprograms}\LocalCashbook"; Filename: "{app}\LocalCashbook.exe"
 Name: "{autodesktop}\LocalCashbook"; Filename: "{app}\LocalCashbook.exe"; Tasks: desktop
 
 [Run]
-Filename: "{app}\LocalCashbook.exe"; Description: "Buka LocalCashbook sekarang"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\LocalCashbook.exe"; Description: "Open LocalCashbook now"; Flags: nowait postinstall skipifsilent
 
 ; There is no [UninstallDelete] on purpose: the ledger and its backups in AppData\Local\LocalCashbook belong to the owner.
 

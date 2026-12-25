@@ -1,0 +1,22 @@
+<!-- One month to choose a day from. The week starts on Monday. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="using:LocalCashbook.App"
+             xmlns:c="using:LocalCashbook.App.Controls"
+             x:Class="LocalCashbook.App.Views.CalendarView"
+             KeyboardNavigation.TabNavigation="Cycle">
+  <StackPanel Spacing="4">
+    <DockPanel>
+      <Button Name="PreviousButton" DockPanel.Dock="Left" Classes="icon" ToolTip.Tip="{x:Static app:CalendarStrings.PreviousMonth}" AutomationProperties.Name="{x:Static app:CalendarStrings.PreviousMonth}">
+        <c:Icon Data="{x:Static c:Icons.Previous}" />
+      </Button>
+      <Button Name="NextButton" DockPanel.Dock="Right" Classes="icon" ToolTip.Tip="{x:Static app:CalendarStrings.NextMonth}" AutomationProperties.Name="{x:Static app:CalendarStrings.NextMonth}">
+        <c:Icon Data="{x:Static c:Icons.Next}" />
+      </Button>
+      <TextBlock Name="Title" Classes="label" HorizontalAlignment="Center" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
+    </DockPanel>
+    <Grid Name="Weekdays" ColumnDefinitions="*,*,*,*,*,*,*" />
+    <Grid Name="Days" ColumnDefinitions="*,*,*,*,*,*,*" RowDefinitions="34,34,34,34,34,34" />
+    <Button Name="TodayButton" Classes="text" HorizontalAlignment="Stretch" Content="{x:Static app:CalendarStrings.Today}" />
+  </StackPanel>
+</UserControl>

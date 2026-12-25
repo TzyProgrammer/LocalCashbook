@@ -328,6 +328,7 @@ public sealed class Vault : LedgerStore, IVault, IDisposable
             // Now, while a backup can still be chosen, and not halfway through a page. It takes a tenth of a second
             // for twenty thousand transactions.
             LedgerFile.RequireIntact(connection);
+            TryTranslate(connection);
         }
         catch (Exception e) when (e is SqliteException or InvalidDataException)
         {
@@ -343,6 +344,19 @@ public sealed class Vault : LedgerStore, IVault, IDisposable
         State = VaultState.Unlocked;
         DeleteLeftovers(keys.Ledger);
         return UnlockResult.Success;
+    }
+
+    /// <summary>The ledger may be from another time, when another language was chosen. It is just as useful with the old names.</summary>
+    private static void TryTranslate(SqliteConnection connection)
+    {
+        try
+        {
+            StartingData.Translate(connection);
+        }
+        catch (SqliteException)
+        {
+            // The disk is full, for example.
+        }
     }
 
     private void SavePassword(KeyFile keys, byte[] dataKey, string newPassword) =>

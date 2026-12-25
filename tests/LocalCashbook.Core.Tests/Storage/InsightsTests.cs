@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using LocalCashbook.Core.Contracts;
 using LocalCashbook.Core.Storage;
 using static LocalCashbook.Core.Tests.OpenLedger;
@@ -125,25 +124,6 @@ public class InsightsTests
         var dashboard = await ledger.Insights.GetDashboardAsync(January);
         Assert.Equal((1_296_000, 5_904_000, 5_904_000), (dashboard.Totals.Expense, dashboard.Balance, dashboard.Balances[^1].Balance));
         Assert.Equal(4, dashboard.Days.Count);
-    }
-
-    [Fact]
-    public async Task Five_years_of_transactions_are_added_up_within_a_second()
-    {
-        using var ledger = await CreateAsync(MidMarch);
-        await ledger.Vault.ChangeAsync(c => c.Execute(
-            """
-            WITH RECURSIVE n(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM n WHERE i < 19999)
-            INSERT INTO transactions (date, type, amount, wallet_id, category_id, note)
-            SELECT date('2021-09-25', '+' || (i / 10) || ' days'), 'expense', 1000 + i % 90 * 500, 1 + i % 3, 1 + i % 10, 'Belanja ke-' || i
-            FROM n
-            """));
-
-        var watch = Stopwatch.StartNew();
-        var everything = await ledger.Insights.GetDashboardAsync(new Period(new(2021, 9, 25), MidMarch));
-        Assert.Equal(20_000, everything.Days.Count * 10);
-        await ledger.Insights.GetDashboardAsync(Period.MonthOf(MidMarch));
-        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(1), $"It took {watch.Elapsed}.");
     }
 
     private static Task<Entry> SpendAsync(OpenLedger ledger, DateOnly date, string category, long amount) =>

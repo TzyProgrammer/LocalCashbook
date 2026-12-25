@@ -12,7 +12,7 @@ public sealed class LedgerLine : Grid
     {
         ColumnDefinitions.AddRange(
         [
-            new ColumnDefinition(96, GridUnitType.Pixel),
+            new ColumnDefinition(116, GridUnitType.Pixel),
             Column(17.5, 120),
             Column(21.5, 126),
             Column(15, 104),

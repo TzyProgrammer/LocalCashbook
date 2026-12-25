@@ -7,6 +7,11 @@ using LocalCashbook.Core.Contracts;
 
 namespace LocalCashbook.App.ViewModels;
 
+/// <summary>What the pages can ask from the window around them.</summary>
+/// <param name="Lock">Also leaves the demo, which has nothing to lock.</param>
+/// <param name="ChooseLanguage">Gets a <see cref="Core.Rules.Language"/>.</param>
+public sealed record ShellCommands(ICommand Lock, ICommand ToggleDemo, ICommand ChooseLanguage);
+
 /// <summary>The unlocked application: a menu on the left, one page next to it, and now and then a question in front.</summary>
 public sealed partial class ShellViewModel : ObservableObject, IDialogs
 {
@@ -14,19 +19,19 @@ public sealed partial class ShellViewModel : ObservableObject, IDialogs
     private readonly LedgerViewModel _ledger;
     private readonly SettingsViewModel _settings;
 
-    /// <param name="lockCommand">Also leaves the demo, which has nothing to lock.</param>
-    public ShellViewModel(Services services, ICommand lockCommand, ICommand toggleDemoCommand, bool isDemo)
+    public ShellViewModel(Services services, ShellCommands commands, bool isDemo)
     {
         ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(commands);
         _services = services;
         _ledger = new LedgerViewModel(services.Ledger, services.Catalog, this, services.Time);
-        _settings = new SettingsViewModel(services, this, toggleDemoCommand, isDemo);
+        _settings = new SettingsViewModel(services, this, commands, isDemo);
         _settings.Changed += async (_, _) =>
         {
             _ledger.ForgetLastChange();
             await ApplyChoicesAsync();
         };
-        LockCommand = lockCommand;
+        LockCommand = commands.Lock;
         IsDemo = isDemo;
         Pages =
         [
@@ -86,6 +91,13 @@ public sealed partial class ShellViewModel : ObservableObject, IDialogs
         }
 
         await ApplyChoicesAsync();
+    }
+
+    /// <summary>Goes back to where another language has just been chosen.</summary>
+    public void ShowLanguage()
+    {
+        _settings.StartsWithLanguage = true;
+        Current = Pages[^1];
     }
 
     /// <summary>Says something that the owner has to know, whatever page is open.</summary>

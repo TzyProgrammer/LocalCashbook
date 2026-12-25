@@ -22,10 +22,10 @@
         </StackPanel>
         <StackPanel Spacing="8">
           <TextBlock Classes="label" Text="{x:Static app:ReportStrings.Kind}" />
-          <RadioButton Classes="card" GroupName="Kind" IsChecked="{Binding IsWord}" AutomationProperties.Name="{x:Static app:ReportStrings.Word}">
+          <RadioButton Classes="card" GroupName="Kind" IsChecked="{Binding IsPdf}" AutomationProperties.Name="{x:Static app:ReportStrings.Pdf}">
             <StackPanel>
-              <TextBlock FontWeight="Bold" Text="{x:Static app:ReportStrings.Word}" />
-              <TextBlock Classes="muted" TextWrapping="Wrap" Text="{x:Static app:ReportStrings.WordText}" />
+              <TextBlock FontWeight="Bold" Text="{x:Static app:ReportStrings.Pdf}" />
+              <TextBlock Classes="muted" TextWrapping="Wrap" Text="{x:Static app:ReportStrings.PdfText}" />
             </StackPanel>
           </RadioButton>
           <RadioButton Classes="card" GroupName="Kind" IsChecked="{Binding IsExcel}" AutomationProperties.Name="{x:Static app:ReportStrings.Excel}">
@@ -36,25 +36,51 @@
           </RadioButton>
         </StackPanel>
         <Border BorderBrush="{DynamicResource Rule}" BorderThickness="0,1,0,0" Padding="0,16,0,0">
-          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-            <c:Icon Foreground="{DynamicResource Red}" VerticalAlignment="Top" Margin="0,1,0,0" Data="{x:Static c:Icons.Warning}" />
-            <TextBlock Grid.Column="1" TextWrapping="Wrap" LineHeight="20" Text="{x:Static app:ReportStrings.NotEncrypted}" />
-          </Grid>
+          <StackPanel Spacing="12">
+            <DockPanel>
+              <ToggleButton DockPanel.Dock="Right" Classes="switch" Content="{Binding LockState}" IsChecked="{Binding IsLocked}" AutomationProperties.Name="{x:Static app:ReportStrings.Lock}" />
+              <TextBlock Classes="label" VerticalAlignment="Center" Text="{x:Static app:ReportStrings.Lock}" />
+            </DockPanel>
+            <StackPanel Spacing="6" IsVisible="{Binding IsLocked}">
+              <TextBlock Text="{x:Static app:ReportStrings.Password}" />
+              <TextBox Name="PasswordBox" Classes="highlight" PasswordChar="•" MaxLength="100" Text="{Binding Password}" AutomationProperties.Name="{x:Static app:ReportStrings.Password}" />
+              <TextBlock Margin="0,6,0,0" Text="{x:Static app:ReportStrings.RepeatPassword}" />
+              <TextBox Name="RepeatBox" Classes="highlight" PasswordChar="•" MaxLength="100" Text="{Binding Repeat}" AutomationProperties.Name="{x:Static app:ReportStrings.RepeatPassword}" />
+            </StackPanel>
+            <TextBlock Classes="muted" TextWrapping="Wrap" LineHeight="20" Text="{Binding LockText}" />
+          </StackPanel>
         </Border>
         <Button Classes="large primary" HorizontalAlignment="Stretch" Content="{Binding SaveText}" Command="{Binding SaveCommand}" />
-        <StackPanel>
-          <TextBlock Classes.error="{Binding IsProblem}" FontWeight="Medium" LineHeight="20" TextWrapping="Wrap" Text="{Binding Message}" AutomationProperties.LiveSetting="Polite" />
-          <Button Classes="link" Content="{x:Static app:ReportStrings.Open}" Command="{Binding OpenCommand}" IsVisible="{Binding HasSaved}" />
-        </StackPanel>
       </StackPanel>
     </ScrollViewer>
+
+    <!-- What just happened -->
+    <DockPanel Grid.Column="2">
+      <Button DockPanel.Dock="Right" Classes="text" Content="{x:Static app:ReportStrings.Open}" Command="{Binding OpenCommand}" IsVisible="{Binding HasSaved}" />
+      <TextBlock Classes="message" Classes.error="{Binding IsProblem}" Text="{Binding Message}" AutomationProperties.LiveSetting="Polite" />
+    </DockPanel>
 
     <!-- What is going to be in the file. Paper is always white, whatever the colours of the application are. -->
     <Border Grid.Row="2" Grid.Column="2" Background="{DynamicResource Desk}">
       <ScrollViewer Name="PreviewScroller" Classes="page" Margin="0" Padding="24" AutomationProperties.Name="{x:Static app:ReportStrings.Preview}">
         <Panel IsVisible="{Binding Preview, Converter={x:Static ObjectConverters.IsNotNull}}">
-          <ThemeVariantScope RequestedThemeVariant="Light" IsVisible="{Binding IsWord}">
-            <v:WordPreview DataContext="{Binding Preview}" />
+          <ThemeVariantScope RequestedThemeVariant="Light" IsVisible="{Binding IsPdf}">
+            <Viewbox StretchDirection="DownOnly" VerticalAlignment="Top">
+              <ItemsControl Name="Pages" ItemsSource="{Binding Preview.Pages}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <StackPanel Spacing="24" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="vm:ReportPage">
+                    <Border BorderBrush="{DynamicResource Rule}" BorderThickness="1">
+                      <v:ReportPageView />
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </Viewbox>
           </ThemeVariantScope>
           <StackPanel Spacing="12" IsVisible="{Binding IsExcel}">
             <ThemeVariantScope RequestedThemeVariant="Light">

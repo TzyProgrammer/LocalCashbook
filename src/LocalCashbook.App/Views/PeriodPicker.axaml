@@ -16,9 +16,9 @@
       </Button>
     </StackPanel>
     <StackPanel Name="RangeBoxes" Orientation="Horizontal" Spacing="10" IsVisible="{Binding IsRange}">
-      <TextBox Name="FromBox" Classes="field" Width="124" MaxLength="20" c:SelectOnClick.IsEnabled="True" Text="{Binding FromInput}" AutomationProperties.Name="{x:Static app:PeriodStrings.From}" />
+      <c:DateBox x:Name="FromBox" Classes="field" Width="132" MaxLength="20" c:SelectOnClick.IsEnabled="True" Text="{Binding FromInput}" Date="{Binding FromDate}" Latest="{Binding Today}" PickCommand="{Binding PickFromCommand}" AutomationProperties.Name="{x:Static app:PeriodStrings.From}" />
       <TextBlock Classes="muted" Text="{x:Static app:PeriodStrings.Until}" VerticalAlignment="Center" />
-      <TextBox Name="ToBox" Classes="field" Width="124" MaxLength="20" c:SelectOnClick.IsEnabled="True" Text="{Binding ToInput}" AutomationProperties.Name="{x:Static app:PeriodStrings.To}" />
+      <c:DateBox x:Name="ToBox" Classes="field" Width="132" MaxLength="20" c:SelectOnClick.IsEnabled="True" Text="{Binding ToInput}" Date="{Binding ToDate}" Latest="{Binding Today}" PickCommand="{Binding PickToCommand}" AutomationProperties.Name="{x:Static app:PeriodStrings.To}" />
     </StackPanel>
   </Panel>
 </UserControl>

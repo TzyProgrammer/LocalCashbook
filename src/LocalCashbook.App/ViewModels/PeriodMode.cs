@@ -10,7 +10,7 @@ public enum PeriodKind
 /// <summary>A choice for the kind of period that a page is about.</summary>
 public sealed record PeriodMode(string Text, PeriodKind Kind)
 {
-    public static IReadOnlyList<PeriodMode> Choices { get; } =
+    public static IReadOnlyList<PeriodMode> Choices =>
     [
         new(PeriodStrings.PerMonth, PeriodKind.Month),
         new(PeriodStrings.PerYear, PeriodKind.Year),

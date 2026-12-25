@@ -1,0 +1,123 @@
+<!-- One page of a report. The same drawing is shown on the screen and written to the PDF. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="using:LocalCashbook.App"
+             xmlns:c="using:LocalCashbook.App.Controls"
+             xmlns:charts="using:LocalCashbook.App.Charts"
+             xmlns:r="using:LocalCashbook.Core.Reporting"
+             xmlns:vm="using:LocalCashbook.App.ViewModels"
+             x:Class="LocalCashbook.App.Views.ReportPageView"
+             x:DataType="vm:ReportPage">
+  <Border Classes="paper" Width="{x:Static vm:ReportPages.PaperWidth}" Height="{x:Static vm:ReportPages.PaperHeight}">
+    <DockPanel>
+      <Border DockPanel.Dock="Bottom" Classes="footer">
+        <Grid ColumnDefinitions="Auto,Auto,Auto,*">
+          <c:BookMark Width="20" Height="21.5" HasCover="True" />
+          <TextBlock Grid.Column="1" Classes="name" Text="{x:Static app:CommonStrings.AppName}" />
+          <TextBlock Grid.Column="2" Classes="muted" Text="{Binding MadeOn}" />
+          <TextBlock Grid.Column="3" Classes="muted" HorizontalAlignment="Right" Text="{Binding Number}" />
+        </Grid>
+      </Border>
+
+      <ItemsControl ItemsSource="{Binding Blocks}">
+        <ItemsControl.DataTemplates>
+          <DataTemplate DataType="vm:TitleBlock">
+            <TextBlock Height="{Binding Height}" FontSize="{x:Static vm:ReportPages.TitleSize}" LineHeight="{x:Static vm:ReportPages.TitleLine}" FontWeight="Bold" TextWrapping="Wrap" Text="{Binding Text}" />
+          </DataTemplate>
+          <DataTemplate DataType="vm:SentenceBlock">
+            <TextBlock Height="{Binding Height}" Margin="{Binding Above}" FontSize="{x:Static vm:ReportPages.TextSize}" LineHeight="{x:Static vm:ReportPages.TextLine}" TextWrapping="Wrap" c:Phrases.Text="{Binding Phrases}" />
+          </DataTemplate>
+          <DataTemplate DataType="vm:HeadingBlock">
+            <TextBlock Classes="heading" Height="{Binding Height}" Margin="{Binding Above}" Text="{Binding Text}" />
+          </DataTemplate>
+
+          <DataTemplate DataType="vm:FigureBlock">
+            <Border Classes="line" Height="{Binding Height}" Margin="{Binding Above}">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Classes.strong="{Binding IsDifference}" Text="{Binding Name}" />
+                <TextBlock Grid.Column="1" Classes="amount" Classes.income="{Binding IsIncome}" Classes.expense="{Binding IsExpense}" Text="{Binding Amount}" IsVisible="{Binding !IsDifference}" />
+                <c:DoubleUnderline Grid.Column="1" IsVisible="{Binding IsDifference}">
+                  <TextBlock Classes="amount strong" Text="{Binding Amount}" />
+                </c:DoubleUnderline>
+              </Grid>
+            </Border>
+          </DataTemplate>
+
+          <DataTemplate DataType="vm:CategoryHeaderBlock">
+            <Border Classes="header" Height="{Binding Height}">
+              <Grid ColumnDefinitions="{x:Static vm:ReportPages.CategoryColumns}">
+                <TextBlock Text="{x:Static r:ReportText.Category}" />
+                <TextBlock Grid.Column="2" Classes="amount" Text="{x:Static r:ReportText.Amount}" />
+                <TextBlock Grid.Column="3" Classes="amount" Text="{x:Static r:ReportText.Share}" />
+              </Grid>
+            </Border>
+          </DataTemplate>
+          <DataTemplate DataType="vm:CategoryBlock">
+            <Border Classes="line" Height="{Binding Height}">
+              <Grid ColumnDefinitions="{x:Static vm:ReportPages.CategoryColumns}">
+                <TextBlock Classes="wrapped" Text="{Binding Name}" />
+                <charts:ShareBar Grid.Column="1" Height="10" Margin="{x:Static vm:ReportPages.CellMargin}" Share="{Binding Share}" />
+                <TextBlock Grid.Column="2" Classes="amount" Text="{Binding Amount}" />
+                <TextBlock Grid.Column="3" Classes="amount muted" Text="{Binding Percentage}" />
+              </Grid>
+            </Border>
+          </DataTemplate>
+          <DataTemplate DataType="vm:CategoryTotalBlock">
+            <Border Classes="total" Height="{Binding Height}">
+              <Grid ColumnDefinitions="{x:Static vm:ReportPages.CategoryColumns}">
+                <TextBlock Text="{x:Static r:ReportText.Total}" />
+                <c:DoubleUnderline Grid.Column="2" HorizontalAlignment="Right">
+                  <TextBlock Classes="amount" Text="{Binding Amount}" />
+                </c:DoubleUnderline>
+                <TextBlock Grid.Column="3" Classes="amount" Text="{Binding Percentage}" />
+              </Grid>
+            </Border>
+          </DataTemplate>
+
+          <DataTemplate DataType="vm:SpendingChartBlock">
+            <DockPanel Height="{Binding Height}" Margin="{Binding Above}">
+              <TextBlock DockPanel.Dock="Top" Classes="heading" Text="{Binding Title}" />
+              <TextBlock DockPanel.Dock="Top" Classes="summary" Text="{Binding Summary}" />
+              <charts:SpendingChart Bars="{Binding Bars}" AutomationProperties.Name="{Binding Description}" />
+            </DockPanel>
+          </DataTemplate>
+          <DataTemplate DataType="vm:MonthsChartBlock">
+            <DockPanel Height="{Binding Height}" Margin="{Binding Above}">
+              <TextBlock DockPanel.Dock="Top" Classes="heading" Text="{Binding Title}" />
+              <TextBlock DockPanel.Dock="Top" Classes="summary" Text="{Binding Summary}" />
+              <charts:MonthlyChart Months="{Binding Months}" AutomationProperties.Name="{Binding Description}" />
+            </DockPanel>
+          </DataTemplate>
+          <DataTemplate DataType="vm:BalanceChartBlock">
+            <DockPanel Height="{Binding Height}" Margin="{Binding Above}">
+              <TextBlock DockPanel.Dock="Top" Classes="heading" Text="{Binding Title}" />
+              <TextBlock DockPanel.Dock="Top" Classes="summary" Text="{Binding Summary}" />
+              <charts:BalanceChart Points="{Binding Points}" LastDay="{Binding LastDay}" AutomationProperties.Name="{Binding Description}" />
+            </DockPanel>
+          </DataTemplate>
+
+          <DataTemplate DataType="vm:LargestHeaderBlock">
+            <Border Classes="header" Height="{Binding Height}">
+              <Grid ColumnDefinitions="{x:Static vm:ReportPages.LargestColumns}">
+                <TextBlock Text="{x:Static r:ReportText.Note}" />
+                <TextBlock Grid.Column="1" Text="{x:Static r:ReportText.Category}" />
+                <TextBlock Grid.Column="2" Text="{x:Static r:ReportText.Date}" />
+                <TextBlock Grid.Column="3" Classes="amount" Text="{x:Static r:ReportText.Amount}" />
+              </Grid>
+            </Border>
+          </DataTemplate>
+          <DataTemplate DataType="vm:LargestBlock">
+            <Border Classes="line" Height="{Binding Height}">
+              <Grid ColumnDefinitions="{x:Static vm:ReportPages.LargestColumns}">
+                <TextBlock Classes="wrapped" Text="{Binding Title}" />
+                <TextBlock Grid.Column="1" Classes="wrapped muted" Text="{Binding Category}" />
+                <TextBlock Grid.Column="2" Classes="muted" Text="{Binding Date}" />
+                <TextBlock Grid.Column="3" Classes="amount" Text="{Binding Amount}" />
+              </Grid>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.DataTemplates>
+      </ItemsControl>
+    </DockPanel>
+  </Border>
+</UserControl>

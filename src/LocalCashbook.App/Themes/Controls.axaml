@@ -1,4 +1,4 @@
-<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="using:LocalCashbook.App.Controls" xmlns:charts="using:LocalCashbook.App.Charts">
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="using:LocalCashbook.App.Controls" xmlns:charts="using:LocalCashbook.App.Charts" xmlns:vm="using:LocalCashbook.App.ViewModels">
 
   <Style Selector="Window">
     <Setter Property="Background" Value="{DynamicResource Page}" />
@@ -91,6 +91,22 @@
   </Style>
   <Style Selector="TextBlock.expense, TextBox.expense, c|DoubleUnderline.expense">
     <Setter Property="TextElement.Foreground" Value="{DynamicResource Red}" />
+  </Style>
+
+  <!-- Good and bad news in a sentence. The words say it too, for whoever cannot tell the colours apart. -->
+  <Style Selector="Run.better">
+    <Setter Property="Foreground" Value="{DynamicResource Green}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="Run.worse">
+    <Setter Property="Foreground" Value="{DynamicResource Red}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="TextBlock.better">
+    <Setter Property="Foreground" Value="{DynamicResource Green}" />
+  </Style>
+  <Style Selector="TextBlock.worse">
+    <Setter Property="Foreground" Value="{DynamicResource Red}" />
   </Style>
 
   <!-- Buttons -->
@@ -200,6 +216,11 @@
   <!-- Highlighter: the yellow field that is being filled in -->
   <Style Selector="TextBox">
     <Setter Property="SelectionBrush" Value="{DynamicResource SelectedText}" />
+  </Style>
+  <!-- A hint that does not fit ends with three dots. Without a maximum, it would not know how wide the field is. -->
+  <Style Selector="TextBox /template/ TextBlock#PART_Placeholder">
+    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    <Setter Property="MaxWidth" Value="{Binding $parent[ScrollViewer].Viewport.Width}" />
   </Style>
   <Style Selector="TextBox.highlight /template/ TextBlock#PART_Placeholder, TextBox.cell /template/ TextBlock#PART_Placeholder">
     <Setter Property="Opacity" Value="1" />
@@ -420,8 +441,72 @@
     <Setter Property="Foreground" Value="{DynamicResource Ink}" />
   </Style>
 
-  <!-- Suggested categories below the yellow line -->
+  <!-- The sign at the end of a field that something opens below it, like the arrow of a drop-down -->
+  <Style Selector="c|Icon.field">
+    <Setter Property="Width" Value="16" />
+    <Setter Property="Height" Value="16" />
+    <Setter Property="Margin" Value="4,0" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Foreground" Value="{DynamicResource MutedInk}" />
+  </Style>
+  <Style Selector="TextBox.draft c|Icon.field">
+    <Setter Property="Margin" Value="2,0,4,0" />
+    <Setter Property="Foreground" Value="{DynamicResource HighlightMutedInk}" />
+  </Style>
+  <Style Selector="TextBox.field c|Icon.field">
+    <Setter Property="Margin" Value="0,0,12,0" />
+  </Style>
+
+  <!-- The calendar below a field with a date -->
+  <Style Selector="Border.calendar">
+    <Setter Property="Padding" Value="10" />
+  </Style>
+  <Style Selector="TextBlock.weekday">
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="Height" Value="22" />
+    <Setter Property="Padding" Value="0,3,0,0" />
+    <Setter Property="TextAlignment" Value="Center" />
+    <Setter Property="Foreground" Value="{DynamicResource MutedInk}" />
+  </Style>
+  <Style Selector="Button.day">
+    <Setter Property="Width" Value="38" />
+    <Setter Property="Height" Value="34" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="FontFeatures" Value="tnum" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="FocusAdorner">
+      <FocusAdornerTemplate>
+        <Border Margin="1" BorderBrush="{DynamicResource Blue}" BorderThickness="2" CornerRadius="6" />
+      </FocusAdornerTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.day.today">
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="Foreground" Value="{DynamicResource Blue}" />
+  </Style>
+  <Style Selector="Button.day.selected:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.day.selected:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource Primary}" />
+    <Setter Property="Foreground" Value="White" />
+  </Style>
+  <Style Selector="Button.day.selected">
+    <Setter Property="Background" Value="{DynamicResource Primary}" />
+    <Setter Property="Foreground" Value="White" />
+    <Setter Property="FocusAdorner">
+      <FocusAdornerTemplate>
+        <Border Margin="-2" BorderBrush="{DynamicResource Blue}" BorderThickness="2" CornerRadius="8" />
+      </FocusAdornerTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.day:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource Edge}" />
+  </Style>
+
+  <!-- The categories below the yellow line -->
   <Style Selector="Border.suggestions">
+    <Setter Property="TextElement.Foreground" Value="{DynamicResource Ink}" />
     <Setter Property="MinWidth" Value="220" />
     <Setter Property="Padding" Value="4" />
     <Setter Property="Background" Value="{DynamicResource Page}" />
@@ -431,6 +516,7 @@
     <Setter Property="BoxShadow" Value="0 10 24 0 #2E17203A" />
   </Style>
   <Style Selector="Border.suggestions ListBox">
+    <Setter Property="MaxHeight" Value="324" />
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="Padding" Value="0" />
   </Style>
@@ -511,7 +597,7 @@
   </Style>
   <Style Selector="Border.margin">
     <Setter Property="Width" Value="3" />
-    <Setter Property="Margin" Value="93,0,0,0" />
+    <Setter Property="Margin" Value="113,0,0,0" />
     <Setter Property="HorizontalAlignment" Value="Left" />
     <Setter Property="IsHitTestVisible" Value="False" />
     <Setter Property="BorderBrush" Value="{DynamicResource MarginRule}" />
@@ -714,32 +800,52 @@
     <Setter Property="Background" Value="{DynamicResource Selection}" />
   </Style>
 
-  <!-- A report for Word: a sheet of paper on the desk -->
+  <!-- A page of a report. Its measurements are those of the paper, and are written down in ReportPages. -->
   <Style Selector="Border.paper">
-    <Setter Property="MaxWidth" Value="600" />
-    <Setter Property="Padding" Value="40,36" />
+    <Setter Property="Padding" Value="{x:Static vm:ReportPages.PaperMargin}" />
     <Setter Property="Background" Value="{DynamicResource Page}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource Rule}" />
-    <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="TextElement.FontSize" Value="12" />
+    <Setter Property="TextElement.FontFamily" Value="{DynamicResource PaperFontFamily}" />
+    <Setter Property="TextElement.FontSize" Value="{x:Static vm:ReportPages.TableTextSize}" />
     <Setter Property="TextElement.Foreground" Value="{DynamicResource Ink}" />
   </Style>
-  <Style Selector="TextBlock.paper">
-    <Setter Property="FontSize" Value="14" />
+  <Style Selector="Border.paper TextBlock.amount">
+    <Setter Property="FontFeatures" Value="{x:Null}" />
+  </Style>
+  <Style Selector="Border.paper TextBlock.heading">
+    <Setter Property="Height" Value="24" />
+  </Style>
+  <Style Selector="Border.paper TextBlock.summary">
+    <Setter Property="FontSize" Value="{x:Static vm:ReportPages.SmallTextSize}" />
+    <Setter Property="LineHeight" Value="{x:Static vm:ReportPages.TableLine}" />
+    <Setter Property="Foreground" Value="{DynamicResource MutedInk}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+    <Setter Property="Margin" Value="0,0,0,8" />
+  </Style>
+  <Style Selector="Border.paper Border.header TextBlock, Border.paper Border.line TextBlock, Border.paper Border.total TextBlock">
+    <Setter Property="LineHeight" Value="{x:Static vm:ReportPages.TableLine}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Margin" Value="{x:Static vm:ReportPages.CellMargin}" />
+  </Style>
+  <Style Selector="Border.paper TextBlock.wrapped">
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+  <Style Selector="Border.paper Border.line TextBlock.income, Border.paper Border.line TextBlock.expense, Border.paper TextBlock.strong">
     <Setter Property="FontWeight" Value="Bold" />
-    <Setter Property="Margin" Value="0,22,0,2" />
   </Style>
-  <Style Selector="Border.paper StackPanel.table">
-    <Setter Property="TextElement.FontSize" Value="12" />
+  <Style Selector="Border.footer">
+    <Setter Property="Height" Value="{x:Static vm:ReportPages.FooterHeight}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Rule}" />
+    <Setter Property="BorderThickness" Value="0,1,0,0" />
+    <Setter Property="Padding" Value="0,14,0,0" />
   </Style>
-  <Style Selector="Border.paper Border.header, Border.paper Border.line">
-    <Setter Property="Height" Value="28" />
+  <Style Selector="Border.footer TextBlock">
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
-  <Style Selector="Border.paper Border.total">
-    <Setter Property="Height" Value="36" />
-  </Style>
-  <Style Selector="Border.paper Border.header TextBlock, Border.paper Border.line TextBlock.text, Border.paper Border.total TextBlock">
-    <Setter Property="Margin" Value="6,0" />
+  <Style Selector="Border.footer TextBlock.name">
+    <Setter Property="FontSize" Value="14.5" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="Margin" Value="8,0,18,0" />
   </Style>
 
   <!-- A report for Excel: cells with a line around them, and the names of the sheets below -->

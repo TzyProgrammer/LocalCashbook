@@ -1,11 +1,13 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using LocalCashbook.Core.Contracts;
+using static LocalCashbook.Core.Rules.Languages;
 
 namespace LocalCashbook.Core.Rules;
 
 /// <summary>
-/// Reads and writes dates the way people do in Indonesian: 18, Kam 18, 18/3, or 18 Maret 2027.
+/// Reads and writes dates the way people do: 18, Kam 18, 18/3, or 18 Maret 2027. The day always comes before the month,
+/// also in English.
 /// </summary>
 public static partial class DateText
 {
@@ -14,18 +16,33 @@ public static partial class DateText
     /// <summary>Anything before this is a typing mistake.</summary>
     private const int FirstYear = 2000;
 
-    // Fixed here instead of taken from the id-ID culture, so the result never depends on the operating system.
-    private static readonly string[] Months =
+    // Fixed here instead of taken from a culture, so the result never depends on the operating system.
+    private static readonly string[] IndonesianMonths =
     [
         "Januari", "Februari", "Maret", "April", "Mei", "Juni",
         "Juli", "Agustus", "September", "Oktober", "November", "Desember",
     ];
 
+    private static readonly string[] EnglishMonths =
+    [
+        "January", "February", "March", "April", "May", "June",
+        "July", "August", "September", "October", "November", "December",
+    ];
+
     // In the order of DayOfWeek.
-    private static readonly string[] Days = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+    private static readonly string[] IndonesianDays = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+
+    private static readonly string[] EnglishDays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+    private static string[] Months => Say(IndonesianMonths, EnglishMonths);
+
+    private static string[] Days => Say(IndonesianDays, EnglishDays);
 
     /// <summary>Kam 18</summary>
-    public static string Day(DateOnly date) => Invariant($"{Days[(int)date.DayOfWeek][..ShortLength]} {date.Day}");
+    public static string Day(DateOnly date) => Invariant($"{ShortDay(date.DayOfWeek)} {date.Day}");
+
+    /// <summary>Kam</summary>
+    public static string ShortDay(DayOfWeek day) => Days[(int)day][..ShortLength];
 
     /// <summary>18 Mar 27</summary>
     public static string Compact(DateOnly date) => Invariant($"{DateAndShortMonth(date)} {date.Year % 100:00}");
@@ -65,11 +82,11 @@ public static partial class DateText
         var date = DateOnly.FromDateTime(moment.DateTime);
         var day = (today.DayNumber - date.DayNumber) switch
         {
-            0 => "hari ini",
-            1 => "kemarin",
+            0 => Say("hari ini", "today"),
+            1 => Say("kemarin", "yesterday"),
             _ => date.Year == today.Year ? DayAndMonth(date) : Full(date),
         };
-        return Invariant($"{day}, pukul {moment:HH.mm}");
+        return Say(Invariant($"{day}, pukul {moment:HH.mm}"), Invariant($"{day} at {moment:HH:mm}"));
     }
 
     /// <summary>
@@ -80,27 +97,28 @@ public static partial class DateText
     {
         ArgumentNullException.ThrowIfNull(period);
         var (from, to) = period;
-        var year = to.Year == knownYear ? string.Empty : Invariant($" {to.Year}");
+        var (year, until) = (to.Year == knownYear ? string.Empty : Invariant($" {to.Year}"), Say("sampai", "to"));
         return period switch
         {
-            { IsYear: true } => Invariant($"tahun {to.Year}"),
+            { IsYear: true } => Say(Invariant($"tahun {to.Year}"), Year(to)),
             { IsMonth: true } => MonthName(to) + year,
             { Days: 1 } => DateAndMonth(to) + year,
-            _ when from.Year != to.Year => Invariant($"{DateAndMonth(from)} {from.Year} sampai {DateAndMonth(to)} {to.Year}"),
-            _ when from.Month != to.Month => $"{DateAndMonth(from)} sampai {DateAndMonth(to)}{year}",
-            _ => Invariant($"{from.Day} sampai {DateAndMonth(to)}{year}"),
+            _ when from.Year != to.Year => $"{Full(from)} {until} {Full(to)}",
+            _ when from.Month != to.Month => $"{DateAndMonth(from)} {until} {DateAndMonth(to)}{year}",
+            _ => Invariant($"{from.Day} {until} {DateAndMonth(to)}{year}"),
         };
     }
 
     /// <summary>
     /// A day on its own belongs to the month on the screen. A day with a month, but without a year, is the last
-    /// one that has already passed, so 28/12 typed in January means last year.
+    /// one that has already passed, so 28/12 typed in January means last year. Names are understood in both languages,
+    /// whichever one is chosen.
     /// </summary>
     /// <returns><see langword="null"/> when the text is not an existing date.</returns>
     public static DateOnly? Parse(string? text, DateOnly shownMonth, DateOnly today)
     {
         if (Written().Match((text ?? string.Empty).Trim().ToLowerInvariant()) is not { Success: true } match
-            || (match.Groups["weekday"] is { Success: true } weekday && ParseWeekday(weekday.Value) is null))
+            || (match.Groups["weekday"] is { Success: true } weekday && Find(IndonesianDays, weekday.Value) is null && Find(EnglishDays, weekday.Value) is null))
         {
             return null;
         }
@@ -112,7 +130,9 @@ public static partial class DateText
         }
 
         var monthText = match.Groups["month"].Value;
-        var month = char.IsAsciiDigit(monthText[0]) ? Number(match.Groups["month"]) : ParseMonth(monthText) ?? 0;
+        var month = char.IsAsciiDigit(monthText[0])
+            ? Number(match.Groups["month"])
+            : (Find(IndonesianMonths, monthText) ?? Find(EnglishMonths, monthText)) + 1 ?? 0;
         if (match.Groups["year"].Success)
         {
             var year = match.Groups["year"];

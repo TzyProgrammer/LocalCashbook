@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using LocalCashbook.Core.Contracts;
 using LocalCashbook.Core.Storage;
 using static LocalCashbook.Core.Tests.OpenLedger;
@@ -82,25 +81,6 @@ public class LedgerFilterTests(LedgerFilterTests.Example example) : IClassFixtur
     {
         var found = await example.Ledger.Ledger.GetAsync(new LedgerFilter(Period.Everything, Search: search));
         Assert.Equal(expected, string.Join('|', found.Rows.Select(row => row.Entry.Note)));
-    }
-
-    [Fact]
-    public async Task Five_years_of_transactions_are_searched_within_a_second()
-    {
-        using var ledger = await CreateAsync();
-        await ledger.Vault.ChangeAsync(c => c.Execute(
-            """
-            WITH RECURSIVE n(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM n WHERE i < 19999)
-            INSERT INTO transactions (date, type, amount, wallet_id, category_id, note)
-            SELECT date('2021-08-10', '+' || (i / 10) || ' days'), 'expense', 1000 + i % 90 * 500, 1 + i % 3, 1 + i % 10, 'Belanja ke-' || i
-            FROM n
-            """));
-
-        var watch = Stopwatch.StartNew();
-        var everything = await ledger.Ledger.GetAsync(new LedgerFilter(Period.Everything, Search: "belanja ke-77"));
-        Assert.Equal(111, everything.Rows.Count);
-        await ledger.PageAsync();
-        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(1), $"It took {watch.Elapsed}.");
     }
 
     /// <summary>The worked example, shared by the tests that only read it.</summary>

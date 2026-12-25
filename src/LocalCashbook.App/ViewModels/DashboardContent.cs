@@ -7,7 +7,13 @@ namespace LocalCashbook.App.ViewModels;
 
 /// <param name="Share">The length of the bar, from 0 to 1.</param>
 /// <param name="Note">The difference with the period before. Without such a period, the part of all expenses.</param>
-public sealed record CategoryRow(string Name, double Share, string Amount, string Note);
+/// <param name="Trend">Whether that difference is good news.</param>
+public sealed record CategoryRow(string Name, double Share, string Amount, string Note, Trend Trend)
+{
+    public bool IsBetter => Trend == Trend.Better;
+
+    public bool IsWorse => Trend == Trend.Worse;
+}
 
 public sealed record SpendingRow(string Title, string Date, string Amount);
 
@@ -38,20 +44,12 @@ public sealed class DashboardContent
     /// <summary>From a hundred million on, the three figures are written a little smaller.</summary>
     public bool HasLongFigures => Math.Max(Income.Length, Math.Max(Expense.Length, Difference.Length)) > LongestLargeFigure;
 
-    public string SavingsRate => _data.Totals.SavingsRate is { } rate ? AmountText.Percent(rate) : DashboardStrings.Unknown;
+    public string SavingsRate => _data.Totals.SavingsRate is { } rate ? AmountText.Percent(rate) : ReportText.Unknown;
 
     public string AveragePerDay => AmountText.Format(_data.AveragePerDay);
 
-    public string Comparison
-    {
-        get
-        {
-            var earlier = DateText.Range(_data.Period.Previous(_today), _data.Period.To.Year);
-            return _data.Previous is { } previous
-                ? DashboardStrings.Compared(earlier, _data.Totals, previous.Totals)
-                : DashboardStrings.NothingToCompare(earlier);
-        }
-    }
+    public IReadOnlyList<Phrase> Comparison => ReportText.Comparison(_data)
+        ?? [new Phrase(DashboardStrings.NothingToCompare(DateText.Range(_data.Period.Previous(_today), _data.Period.To.Year)))];
 
     public bool HasSpending => _data.Days.Count > 0;
 
@@ -66,7 +64,7 @@ public sealed class DashboardContent
     /// <summary>Dibanding Feb, Dibanding 2026, or Bagian when there is nothing to compare with.</summary>
     public string CategoryNoteHeader => _data switch
     {
-        { Previous: null } => DashboardStrings.Share,
+        { Previous: null } => ReportText.Share,
         { Period.IsMonth: true } => DashboardStrings.ComparedTo(DateText.ShortMonth(_data.Period.From.AddMonths(-1))),
         { Period.IsYear: true } => DashboardStrings.ComparedTo(DateText.Year(_data.Period.From.AddYears(-1))),
         _ => DashboardStrings.Changed,
@@ -124,19 +122,20 @@ public sealed class DashboardContent
         var shown = categories.Count <= MostCategories ? categories.Count : MostCategories - 1;
         var others = categories.Skip(shown).Sum(category => category.Expense);
         var longest = Math.Max(others, categories is [var largest, ..] ? largest.Expense : 0);
-        var rows = categories.Take(shown).Select(category => CreateRow(category.Name, category.Expense, DescribeChange(category))).ToList();
+        var rows = categories.Take(shown).Select(category => CreateRow(category.Name, category.Expense, DescribeChange(category), TrendOf(category))).ToList();
         if (others > 0)
         {
-            rows.Add(CreateRow(DashboardStrings.OtherCategories(categories.Count - shown), others, change: string.Empty));
+            rows.Add(CreateRow(DashboardStrings.OtherCategories(categories.Count - shown), others, change: string.Empty, Trend.None));
         }
 
         return rows;
 
-        CategoryRow CreateRow(string name, long expense, string change) => new(
+        CategoryRow CreateRow(string name, long expense, string change, Trend trend) => new(
             name,
             (double)expense / longest,
             AmountText.Format(expense),
-            data.Previous is null ? AmountText.Percent((decimal)expense / data.Totals.Expense) : change);
+            data.Previous is null ? AmountText.Percent((decimal)expense / data.Totals.Expense) : change,
+            trend);
     }
 
     private static string DescribeChange(CategoryTotal category) => (category.Expense - category.Before) switch
@@ -146,6 +145,14 @@ public sealed class DashboardContent
         0 => DashboardStrings.Same,
         > 0 and var more => DashboardStrings.MoreThanBefore(more),
         < 0 and var less => DashboardStrings.LessThanBefore(-less),
+    };
+
+    /// <summary>A category without anything to compare with is no news.</summary>
+    private static Trend TrendOf(CategoryTotal category) => (category.Expense - category.Before) switch
+    {
+        > 0 when category.Before > 0 => Trend.Worse,
+        < 0 => Trend.Better,
+        _ => Trend.None,
     };
 
     private MonthBars CreateMonth(MonthTotal month)

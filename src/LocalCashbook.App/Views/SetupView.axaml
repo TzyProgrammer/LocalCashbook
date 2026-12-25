@@ -60,25 +60,28 @@
       </StackPanel>
     </Border>
 
-    <DockPanel Grid.Column="1" Margin="0,0,0,40">
-      <Border DockPanel.Dock="Bottom" Margin="72,0" Padding="0,16,0,0" BorderBrush="{DynamicResource Rule}" BorderThickness="0,1,0,0">
-        <DockPanel>
-          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="28" IsVisible="{Binding IsFirst}">
-            <Button Classes="link" Content="{x:Static app:SetupStrings.Demo}" Command="{Binding DemoCommand}" />
-            <Button Classes="link" Content="{x:Static app:SetupStrings.Restore}" Command="{Binding RestoreCommand}" />
+    <Panel Grid.Column="1">
+      <DockPanel Margin="0,0,0,40">
+        <Border DockPanel.Dock="Bottom" Margin="72,0" Padding="0,16,0,0" BorderBrush="{DynamicResource Rule}" BorderThickness="0,1,0,0">
+          <DockPanel>
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="28" IsVisible="{Binding IsFirst}">
+              <Button Classes="link" Content="{x:Static app:SetupStrings.Demo}" Command="{Binding DemoCommand}" />
+              <Button Classes="link" Content="{x:Static app:SetupStrings.Restore}" Command="{Binding RestoreCommand}" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="12">
+              <Button Classes="large" Content="{x:Static app:CommonStrings.Back}" Command="{Binding BackCommand}" IsVisible="{Binding $self.IsEffectivelyEnabled}" />
+              <Button Classes="large primary" Content="{Binding NextText}" Command="{Binding NextCommand}" IsDefault="True" />
+            </StackPanel>
+          </DockPanel>
+        </Border>
+        <ScrollViewer>
+          <StackPanel Margin="72,64,72,16" Spacing="24">
+            <ContentControl Content="{Binding Current}" ClipToBounds="False" />
+            <TextBlock Classes="error" Text="{Binding Problem}" MinHeight="22" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
           </StackPanel>
-          <StackPanel Orientation="Horizontal" Spacing="12">
-            <Button Classes="large" Content="{x:Static app:CommonStrings.Back}" Command="{Binding BackCommand}" IsVisible="{Binding $self.IsEffectivelyEnabled}" />
-            <Button Classes="large primary" Content="{Binding NextText}" Command="{Binding NextCommand}" IsDefault="True" />
-          </StackPanel>
-        </DockPanel>
-      </Border>
-      <ScrollViewer>
-        <StackPanel Margin="72,64,72,16" Spacing="24">
-          <ContentControl Content="{Binding Current}" ClipToBounds="False" />
-          <TextBlock Classes="error" Text="{Binding Problem}" MinHeight="22" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-        </StackPanel>
-      </ScrollViewer>
-    </DockPanel>
+        </ScrollViewer>
+      </DockPanel>
+      <Button Classes="link" Margin="0,28,40,0" HorizontalAlignment="Right" VerticalAlignment="Top" Content="{x:Static app:SetupStrings.OtherLanguage}" Command="{Binding ChooseLanguageCommand}" CommandParameter="{Binding OtherLanguage}" IsVisible="{Binding IsFirst}" />
+    </Panel>
   </Grid>
 </UserControl>

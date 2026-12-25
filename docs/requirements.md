@@ -12,7 +12,7 @@ There is one user, on one computer, who owns the data. The code is public, the f
 | --- | --- |
 | Know where the money goes | After January 2027, the balance in the application differs at most 1% from the real one |
 | Recording feels light | One transaction is saved within 15 seconds, with only the keyboard |
-| A report takes no work | A monthly report for Excel or Word is one export, with exactly the totals on the screen |
+| A report takes no work | A monthly report as PDF or Excel is one export, with exactly the totals on the screen |
 | The data stays private | The files cannot be read without the password, and the application never opens an internet connection |
 
 ## Scope
@@ -23,7 +23,8 @@ There is one user, on one computer, who owns the data. The code is public, the f
 | Wallets | Cash, bank accounts, and e-wallets, each with an opening balance | Debts, investments |
 | Categories | A starting list that can be extended, renamed, and archived | Budgets |
 | Analysis | Four charts and five figures | Unusual spending, savings goals |
-| Reports | Excel and Word, for a month, a year, or any two dates | PDF, own Word templates |
+| Reports | PDF and Excel, for a month, a year, or any two dates, with a password if the owner wants one | Own templates |
+| Languages | Indonesian and English | |
 | Security | Password, encryption, automatic lock, encrypted backup | Fingerprint |
 | Platforms | Windows is tested by hand, Linux and macOS automatically | Linux and macOS by hand, signed installers |
 
@@ -42,15 +43,18 @@ Not planned: a phone application, synchronization, bank connections, several use
 | F-07 | Add, rename, and archive categories | Old transactions stay as they are | `CatalogTests`, `CatalogPageTests` |
 | F-08 | A dashboard per period: income, expenses, difference, and the balance of each wallet | It matches the worked example below | `InsightsTests`, `DashboardPageTests` |
 | F-09 | Charts and analysis | Everything in [Charts and reports](#charts-and-reports) is there | `InsightsTests`, `DashboardPageTests` |
-| F-10 | Reports for Excel and Word | The totals are those on the screen, and the files open normally in Microsoft Office and LibreOffice | `ReportsTests`, `ReportsPageTests` |
+| F-10 | Reports as PDF and Excel | The totals are those on the screen, and the files open normally in Excel, LibreOffice, and a PDF reader | `ReportsTests`, `ReportsPageTests` |
 | F-11 | Lock with a password, and automatically after 5 minutes without input | Nothing is visible, and the files cannot be read, before the password is typed | `VaultTests`, `LockTests` |
 | F-12 | A recovery key, made once during the first run | A forgotten password can be replaced | `VaultTests`, `LockTests` |
 | F-13 | Encrypted backup in one file with a weekly reminder, and restore | A backup restored on a new computer has the same transactions and balances | `BackupsTests`, `RestoreTests` |
 | F-14 | Match the balance with the real one, and record the difference | Both balances are the same afterwards | `CatalogTests`, `ReconcileTests` |
 | F-15 | A demo with made-up data | Pictures and trials never need real data | `DemoStoreTests`, `DemoTests` |
-| F-16 | A light and a dark theme | Every text can be read in both | `ThemeTests`, `LayoutTests` |
+| F-16 | A light and a dark theme | Every text can be read in both, and every click on a theme counts | `ThemeTests`, `LayoutTests` |
+| F-17 | Choose a date from a calendar, and a category from a list | Both also work with only the keyboard, and typing stays possible | `ChoosingTests` |
+| F-18 | A password for a report, for whoever wants one | The file only opens with that password, in other programs too, and the application does not keep it | `ReportsTests`, `PdfLockTests` |
+| F-19 | Indonesian and English | No text stays behind in the other language, and what the owner has written does not change | `LanguageTests` in both projects |
 
-The starting categories for expenses are Makan, Transportasi, Tempat tinggal, Tagihan dan internet, Belanja, Kesehatan, Pendidikan, Hiburan, Sosial, and Lainnya. For income they are Gaji, Proyek lepas, Hadiah, and Lainnya. Two more are filled in by the application itself: Biaya admin for the fee of a transfer, and Tidak tercatat for a difference that was found while matching balances.
+The starting categories for expenses are Food, Transport, Housing, Bills and internet, Shopping, Health, Education, Entertainment, Social, and Other. For income they are Salary, Freelance work, Gifts, and Other. Two more are filled in by the application itself: Bank fees for the fee of a transfer, and Unrecorded for a difference that was found while matching balances. In Indonesian they are Makan, Transportasi, Tempat tinggal, and so on.
 
 ## Rules for the figures
 
@@ -86,9 +90,9 @@ The dashboard has to show an income of 5,000,000, expenses of 1,296,000, a diffe
 - *Charts:* spending per day, spending per category, the balance of all wallets, and income next to expenses per month.
 - *Analysis:* savings rate, average per day, largest category, five largest expenses, and the change from the month before.
 - *Excel:* three sheets with a summary, the categories, and every transaction. Amounts are numbers, so they can be used in formulas.
-- *Word:* an A4 document with a summary, a table with categories, two charts, and the five largest expenses.
+- *PDF:* A4 pages with a summary, a table with categories, two charts, and the five largest expenses. The logo, the date, and the number of the page are at the bottom.
 
-The application warns that a report is not encrypted, because anyone who has the file can read it.
+A report without a password can be read by anyone who has the file, and the application says so.
 
 ## Quality requirements
 
@@ -97,8 +101,8 @@ The speed is measured with 20,000 transactions, which is ten a day for more than
 | ID | Subject | Target | How it is checked |
 | --- | --- | --- | --- |
 | NF-01 | Start | The lock screen appears within 3 seconds | Measured: 0.5 to 0.7 seconds on the development machine |
-| NF-02 | Speed | Dashboard, search, and charts within 1 second | `InsightsTests`, `LedgerFilterTests` |
-| NF-03 | Export | A report of a year within 5 seconds | `ReportsTests` |
+| NF-02 | Speed | Dashboard, search, and charts within 1 second | `SpeedTests` |
+| NF-03 | Export | A report of a year within 5 seconds | `SpeedTests` |
 | NF-04 | Offline | No outgoing connection at all, no telemetry, no update check | `ArchitectureTests`, and a check on GitHub that watches the running application |
 | NF-05 | Encryption | AES-256 for the ledger and the backups. The password and the recovery key are never stored | `VaultTests`, `BackupsTests` |
 | NF-06 | Durability | No damaged transactions after a power cut. Seven daily backups are kept | `BackupsTests`, and by killing the application while it saves |
@@ -107,4 +111,4 @@ The speed is measured with 20,000 transactions, which is ten a day for more than
 | NF-09 | Repository | No real data on GitHub. Ledgers are kept outside the project folder | `check-data-files.sh` |
 | NF-10 | Cost | Nothing. The installers are made by GitHub Actions | |
 
-What only the owner can check by hand is part of the release candidate: F-02 and F-03 with a clock, the reports in Microsoft Office, and the installer on a Windows laptop.
+What only the owner can check by hand is part of the release candidate: F-02 and F-03 with a clock, the reports in Excel and in a PDF reader, and the installer on a Windows laptop.

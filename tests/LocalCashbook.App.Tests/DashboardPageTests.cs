@@ -1,14 +1,18 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Documents;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.Media;
 using Avalonia.VisualTree;
 using LocalCashbook.App.Charts;
+using LocalCashbook.App.Controls;
 using LocalCashbook.App.ViewModels;
 using LocalCashbook.Core.Contracts;
 using LocalCashbook.Core.Rules;
 using LocalCashbook.Core.Storage;
 using static LocalCashbook.App.Tests.LedgerSteps;
+using static LocalCashbook.App.Tests.ThemeTests;
 
 namespace LocalCashbook.App.Tests;
 
@@ -130,6 +134,32 @@ public class DashboardPageTests
         Assert.Equal(3, app.VisibleTexts.Count(text => text == "Belum ada pengeluaran di periode ini."));
         Assert.Contains("Saldo 2.200.000", app.VisibleTexts);
         Assert.Contains("\u2013", app.VisibleTexts);
+    }
+
+    /// <summary>Good news is green and bad news is red, in the sentence as well as in the table.</summary>
+    [AvaloniaFact]
+    public async Task The_difference_with_the_month_before_has_the_colour_of_good_or_bad_news()
+    {
+        using var app = await StartAsync();
+        await RecordAsync(app, new DateOnly(2027, 2, 1), "Gaji", "Gaji Februari", wallet: 1, 4_000_000, EntryType.Income);
+        await RecordAsync(app, new DateOnly(2027, 2, 2), "Makan", "Bakso", wallet: 1, 100_000);
+        await RecordAsync(app, new DateOnly(2027, 2, 3), "Transportasi", "Bensin", wallet: 1, 50_000);
+        await RecordAsync(app, new DateOnly(2027, 2, 4), "Hiburan", "Bioskop", wallet: 1, 40_000);
+        await RecordAsync(app, 1, "Gaji", "Gaji Maret", wallet: 1, 5_000_000, EntryType.Income);
+        await RecordAsync(app, 2, "Makan", "Bakso", wallet: 1, 180_000);
+        await RecordAsync(app, 3, "Transportasi", "Bensin", wallet: 1, 30_000);
+        await RecordAsync(app, 4, "Hiburan", "Bioskop", wallet: 1, 40_000);
+        await RecordAsync(app, 5, "Belanja", "Sabun", wallet: 1, 10_000);
+        await OpenDashboardAsync(app);
+        app.Photograph("5-dashboard-perubahan");
+
+        var (green, red, muted) = (ColorOf("Green"), ColorOf("Red"), ColorOf("MutedInk"));
+        var texts = app.Window.GetVisualDescendants().OfType<TextBlock>().Where(text => text.IsEffectivelyVisible).ToList();
+        var sentence = texts.Single(text => Phrases.GetText(text) is not null).Inlines!.OfType<Run>().Select(run => (run.Text, Color: ColorOf(run.Foreground)));
+        Assert.Equal([("naik 25,0%", green), ("naik 36,8%", red)], sentence.Where(run => run.Color == green || run.Color == red));
+        Assert.All(
+            ((string Text, Color Color)[])[("80.000 lebih", red), ("20.000 kurang", green), ("sama", muted), ("baru", muted)],
+            change => Assert.Equal(change.Color, ColorOf(texts.Single(text => text.Text == change.Text).Foreground)));
     }
 
     [AvaloniaFact]

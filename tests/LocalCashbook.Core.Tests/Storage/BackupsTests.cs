@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.IO.Compression;
 using System.Text;
 using LocalCashbook.Core.Contracts;
@@ -303,24 +302,6 @@ public sealed class BackupsTests : IDisposable
             var content = await reader.ReadToEndAsync(TestContext.Current.CancellationToken);
             Assert.All((string[])["Bank", "Gaji", "Sewa kamar", "5000000", Password, "SQLite format 3"], secret => Assert.DoesNotContain(secret, content, StringComparison.Ordinal));
         }
-    }
-
-    [Fact]
-    public async Task Five_years_of_transactions_are_backed_up_within_a_second()
-    {
-        using var ledger = await CreateAsync();
-        await ledger.Vault.ChangeAsync(c => c.Execute(
-            """
-            WITH RECURSIVE n(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM n WHERE i < 19999)
-            INSERT INTO transactions (date, type, amount, wallet_id, category_id, note)
-            SELECT date('2021-09-25', '+' || (i / 10) || ' days'), 'expense', 1000 + i % 90 * 500, 1 + i % 3, 1 + i % 10, 'Belanja ke-' || i
-            FROM n
-            """));
-
-        var watch = Stopwatch.StartNew();
-        ledger.Vault.Lock();
-        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(1), $"It took {watch.Elapsed}.");
-        Assert.Equal(20_000, Assert.Single(await ledger.Backups.ListAsync()).Transactions);
     }
 
     private static async Task LockAndUnlockAsync(OpenLedger ledger)

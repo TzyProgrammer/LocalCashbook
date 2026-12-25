@@ -15,18 +15,25 @@ public sealed class Reports(LedgerStore store, TimeProvider? time = null) : IRep
         return store.QueryAsync(connection => new Report(Insights.Read(connection, period, _time.Today()), ReadLines(connection, period)));
     }
 
-    public Task ExportExcelAsync(Report report, string path)
+    public Task ExportExcelAsync(Report report, string path, string? password = null)
     {
         ArgumentNullException.ThrowIfNull(report);
-        return SaveAsync(path, stream => ExcelReport.Write(report, stream));
+        return SaveAsync(path, stream =>
+        {
+            if (password is null)
+            {
+                ExcelReport.Write(report, stream);
+                return;
+            }
+
+            using var workbook = new MemoryStream();
+            ExcelReport.Write(report, workbook);
+            ExcelLock.Write(workbook.GetBuffer().AsSpan(0, (int)workbook.Length), password, stream);
+        });
     }
 
-    public Task ExportWordAsync(Report report, IReadOnlyList<ChartImage> charts, string path)
-    {
-        ArgumentNullException.ThrowIfNull(report);
-        ArgumentNullException.ThrowIfNull(charts);
-        return SaveAsync(path, stream => WordReport.Write(report, charts, _time.Today(), stream));
-    }
+    public Task ExportPdfAsync(byte[] pages, string path, string? password = null) =>
+        SaveAsync(path, stream => stream.Write(password is null ? pages : PdfLock.Apply(pages, password)));
 
     private static List<ReportLine> ReadLines(SqliteConnection connection, Period period) => connection.Query(
         """
@@ -49,5 +56,9 @@ public sealed class Reports(LedgerStore store, TimeProvider? time = null) : IRep
         ("$from", period.From),
         ("$to", period.To));
 
-    private static Task SaveAsync(string path, Action<Stream> write) => Task.Run(() => AtomicFile.WriteElsewhere(path, write));
+    private static async Task SaveAsync(string path, Action<Stream> write)
+    {
+        Languages.Keep(Languages.Current);
+        await Task.Run(() => AtomicFile.WriteElsewhere(path, write));
+    }
 }

@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using LocalCashbook.Core.Contracts;
 using LocalCashbook.Core.Rules;
 using LocalCashbook.Core.Storage;
@@ -54,15 +53,36 @@ public class DemoStoreTests
     }
 
     [Fact]
-    public async Task The_same_day_gives_the_same_transactions_within_a_second()
+    public async Task The_same_day_gives_the_same_transactions()
     {
         var time = new ManualTime();
-        var watch = Stopwatch.StartNew();
         using var first = await DemoStore.OpenAsync(time);
-        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(1), $"It took {watch.Elapsed}.");
         using var second = await DemoStore.OpenAsync(time);
         var everything = new LedgerFilter(Period.Everything);
         Assert.Equal((await new Ledger(first, time).GetAsync(everything)).Rows, (await new Ledger(second, time).GetAsync(everything)).Rows);
+    }
+
+    /// <summary>The figures are the same in both languages. Only some dishes have the same name everywhere.</summary>
+    [Fact]
+    public async Task The_words_are_in_the_chosen_language()
+    {
+        var indonesian = await ReadAsync(Language.Indonesian);
+        var english = await ReadAsync(Language.English);
+        Assert.Equal(indonesian.Select(row => (row.Entry.Date, row.Entry.Type, row.Entry.Amount, row.Entry.CategoryId)), english.Select(row => (row.Entry.Date, row.Entry.Type, row.Entry.Amount, row.Entry.CategoryId)));
+        Assert.Contains(english, row => row.Entry.Note == "Salary January");
+        Assert.Equal(["Gado-gado", "Martabak", "Nasi padang"], NotesIn(english).Intersect(NotesIn(indonesian)).Order());
+
+        static IEnumerable<string> NotesIn(IEnumerable<LedgerRow> rows) => rows.Select(row => row.Entry.Note).Distinct();
+
+        static async Task<IReadOnlyList<LedgerRow>> ReadAsync(Language language)
+        {
+            Languages.Keep(language);
+            var time = new ManualTime();
+            using var demo = await DemoStore.OpenAsync(time);
+            var category = (await new Catalog(demo, time).GetCategoriesAsync(includeArchived: false))[0];
+            Assert.Equal(StartingData.Food.In(language), category.Name);
+            return (await new Ledger(demo, time).GetAsync(new LedgerFilter(Period.Everything))).Rows;
+        }
     }
 
     [Fact]

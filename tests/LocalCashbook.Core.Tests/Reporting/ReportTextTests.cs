@@ -45,11 +45,28 @@ public class ReportTextTests
         Assert.Null(ReportText.Comparison(data));
         Assert.Equal(
             "Dibanding Januari, pemasukan naik 17,0% (Rp850.000) dan pengeluaran sama.",
-            ReportText.Comparison(data with { Previous = new Comparison(Period.MonthOf(new(2027, 1, 1)), new Totals(5_000_000, 3_675_000)) }));
+            Compare(new Totals(5_000_000, 3_675_000)));
         Assert.Equal(
             "Dibanding Januari, pemasukan naik Rp5.850.000 dan pengeluaran turun 8,1% (Rp325.000).",
-            ReportText.Comparison(data with { Previous = new Comparison(Period.MonthOf(new(2027, 1, 1)), new Totals(0, 4_000_000)) }));
+            Compare(new Totals(0, 4_000_000)));
+
+        string Compare(Totals before) => string.Concat(ComparisonWith(data, before).Select(phrase => phrase.Text));
     }
+
+    /// <summary>More income and fewer expenses are good news, and the other way around.</summary>
+    [Fact]
+    public void Only_the_change_itself_is_good_or_bad_news()
+    {
+        var data = Data(February, February.To, new Totals(5_850_000, 3_675_000));
+        Assert.Equal([new("naik 17,0%", Trend.Better), new("naik 5,0%", Trend.Worse)], News(new Totals(5_000_000, 3_500_000)));
+        Assert.Equal([new("turun 2,5%", Trend.Worse), new("turun 8,1%", Trend.Better)], News(new Totals(6_000_000, 4_000_000)));
+        Assert.Empty(News(data.Totals));
+
+        IEnumerable<Phrase> News(Totals before) => ComparisonWith(data, before).Where(phrase => phrase.Trend != Trend.None);
+    }
+
+    private static IReadOnlyList<Phrase> ComparisonWith(Dashboard data, Totals before) =>
+        ReportText.Comparison(data with { Previous = new Comparison(Period.MonthOf(new(2027, 1, 1)), before) })!;
 
     private static Dashboard Data(Period period, DateOnly lastDay, Totals totals) => new(period, lastDay, totals, null, [], [], [], [], [], []);
 }

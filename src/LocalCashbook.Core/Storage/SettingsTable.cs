@@ -10,6 +10,9 @@ internal static class SettingsTable
     public const string CopiedAt = "copied_at";
     public const string RemindOn = "remind_on";
 
+    /// <summary>The one that the built-in names are in at the moment.</summary>
+    public const string Language = "language";
+
     private const string Revision = "revision";
 
     public static string? Read(SqliteConnection connection, string key) =>

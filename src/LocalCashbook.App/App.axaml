@@ -1,5 +1,6 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:LocalCashbook.App.Controls"
              xmlns:vm="using:LocalCashbook.App.ViewModels"
              xmlns:v="using:LocalCashbook.App.Views"
              x:Class="LocalCashbook.App.App"
@@ -14,28 +15,31 @@
 
       <!-- The name that Avalonia uses for the font of everything, also of lists and tooltips -->
       <FontFamily x:Key="ContentControlThemeFontFamily">avares://LocalCashbook/Assets/Fonts#Plus Jakarta Sans</FontFamily>
+
+      <!-- For reports. All digits have the same width, and a PDF still knows what they are. See tools/tabular.py. -->
+      <FontFamily x:Key="PaperFontFamily">avares://LocalCashbook/Assets/Fonts#Plus Jakarta Sans Tabular</FontFamily>
     </ResourceDictionary>
   </Application.Resources>
 
   <Application.DataTemplates>
-    <DataTemplate DataType="vm:SetupViewModel"><v:SetupView /></DataTemplate>
-    <DataTemplate DataType="vm:PasswordStepViewModel"><v:PasswordStepView /></DataTemplate>
-    <DataTemplate DataType="vm:RecoveryKeyStepViewModel"><v:RecoveryKeyStepView /></DataTemplate>
-    <DataTemplate DataType="vm:WalletsStepViewModel"><v:WalletsStepView /></DataTemplate>
-    <DataTemplate DataType="vm:LockViewModel"><v:LockView /></DataTemplate>
-    <DataTemplate DataType="vm:UnreadableViewModel"><v:UnreadableView /></DataTemplate>
-    <DataTemplate DataType="vm:RestoreScreenViewModel"><v:RestoreScreen /></DataTemplate>
-    <DataTemplate DataType="vm:ShellViewModel"><v:ShellView /></DataTemplate>
-    <DataTemplate DataType="vm:LedgerViewModel"><v:LedgerView /></DataTemplate>
-    <DataTemplate DataType="vm:DashboardViewModel"><v:DashboardView /></DataTemplate>
-    <DataTemplate DataType="vm:CatalogViewModel"><v:CatalogView /></DataTemplate>
-    <DataTemplate DataType="vm:ReportsViewModel"><v:ReportsView /></DataTemplate>
-    <DataTemplate DataType="vm:SettingsViewModel"><v:SettingsView /></DataTemplate>
-    <DataTemplate DataType="vm:ReconcileViewModel"><v:ReconcileView /></DataTemplate>
-    <DataTemplate DataType="vm:ChangePasswordViewModel"><v:ChangePasswordView /></DataTemplate>
-    <DataTemplate DataType="vm:RenewRecoveryKeyViewModel"><v:RenewRecoveryKeyView /></DataTemplate>
-    <DataTemplate DataType="vm:RestoreViewModel"><v:RestoreView /></DataTemplate>
-    <DataTemplate DataType="vm:TrashViewModel"><v:TrashView /></DataTemplate>
+    <c:ViewTemplate DataType="vm:SetupViewModel"><v:SetupView /></c:ViewTemplate>
+    <c:ViewTemplate DataType="vm:PasswordStepViewModel"><v:PasswordStepView /></c:ViewTemplate>
+    <c:ViewTemplate DataType="vm:RecoveryKeyStepViewModel"><v:RecoveryKeyStepView /></c:ViewTemplate>
+    <c:ViewTemplate DataType="vm:WalletsStepViewModel"><v:WalletsStepView /></c:ViewTemplate>
+    <c:ViewTemplate DataType="vm:LockViewModel"><v:LockView /></c:ViewTemplate>
+    <c:ViewTemplate DataType="vm:UnreadableViewModel"><v:UnreadableView /></c:ViewTemplate>
+    <c:ViewTemplate DataType="vm:RestoreScreenViewModel"><v:RestoreScreen /></c:ViewTemplate>
+    <c:ViewTemplate DataType="vm:ShellViewModel"><v:ShellView /></c:ViewTemplate>
+    <c:ViewTemplate DataType="vm:LedgerViewModel"><v:LedgerView /></c:ViewTemplate>
+    <c:ViewTemplate DataType="vm:DashboardViewModel"><v:DashboardView /></c:ViewTemplate>
+    <c:ViewTemplate DataType="vm:CatalogViewModel"><v:CatalogView /></c:ViewTemplate>
+    <c:ViewTemplate DataType="vm:ReportsViewModel"><v:ReportsView /></c:ViewTemplate>
+    <c:ViewTemplate DataType="vm:SettingsViewModel"><v:SettingsView /></c:ViewTemplate>
+    <c:ViewTemplate DataType="vm:ReconcileViewModel"><v:ReconcileView /></c:ViewTemplate>
+    <c:ViewTemplate DataType="vm:ChangePasswordViewModel"><v:ChangePasswordView /></c:ViewTemplate>
+    <c:ViewTemplate DataType="vm:RenewRecoveryKeyViewModel"><v:RenewRecoveryKeyView /></c:ViewTemplate>
+    <c:ViewTemplate DataType="vm:RestoreViewModel"><v:RestoreView /></c:ViewTemplate>
+    <c:ViewTemplate DataType="vm:TrashViewModel"><v:TrashView /></c:ViewTemplate>
   </Application.DataTemplates>
 
   <Application.Styles>

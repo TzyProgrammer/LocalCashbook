@@ -78,7 +78,7 @@ public class LedgerPageTests
 
         // The first Enter shows the categories, and the arrow keys choose one.
         app.Press(Key.Enter);
-        Assert.Equal(["Makan", "Transportasi", "Tempat tinggal", "Tagihan dan internet", "Belanja", "Kesehatan"], app.Page.Draft.Suggestions);
+        Assert.Equal(["Makan", "Transportasi", "Tempat tinggal"], NamesOf(app).Take(3));
         app.Photograph("4-saran-kategori");
         app.Press(Key.Down);
         app.Press(Key.Down);
@@ -362,8 +362,8 @@ public class LedgerPageTests
         await RecordAsync(app, 5, "Makan", "Bakso", wallet: 3, 20_000);
 
         app.Type("t");
-        app.Click(app.Find<ListBox>("Saran kategori").ContainerFromIndex(1)!);
-        Assert.Equal((app.Page.Draft.Suggestions[0], "Catatan"), (app.Page.Draft.CategoryInput, app.FocusedName));
+        app.Click(app.Find<ListBox>("Daftar kategori").ContainerFromIndex(1)!);
+        Assert.Equal((NamesOf(app)[0], "Catatan"), (app.Page.Draft.CategoryInput, app.FocusedName));
 
         // The first click in the date selects it, so typing replaces it.
         app.Click(app.Find<TextBox>("Tanggal"));
@@ -465,6 +465,8 @@ public class LedgerPageTests
             app.Window.GetVisualDescendants().OfType<TextBlock>().Where(text => text.IsEffectivelyVisible),
             text => Assert.Equal("Plus Jakarta Sans", text.FontFamily.Name));
     }
+
+    private static List<string> NamesOf(RunningApp app) => [.. app.Page.Draft.Suggestions.Select(choice => choice.Name)];
 
     private static Task<RunningApp> StartAsync() => RunningApp.StartUnlockedAsync(today: Thursday);
 

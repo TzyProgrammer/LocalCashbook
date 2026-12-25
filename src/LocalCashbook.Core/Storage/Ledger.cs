@@ -245,9 +245,9 @@ public sealed class Ledger : ILedger
                 """
                 INSERT INTO transactions (date, type, amount, wallet_id, category_id, note, fee_of)
                 SELECT $date, 'expense', $amount, $wallet, id, $note, $id
-                FROM categories WHERE name = $category AND type = 'expense'
+                FROM categories WHERE is_system AND name IN ($category, $translated) AND type = 'expense'
                 """,
-                [.. fee, ("$note", StartingData.FeeNote), ("$category", StartingData.FeeCategory)]);
+                [.. fee, ("$note", StartingData.FeeNote), ("$category", StartingData.FeeCategory.Indonesian), ("$translated", StartingData.FeeCategory.English)]);
         }
     }
 

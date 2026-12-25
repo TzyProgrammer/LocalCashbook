@@ -18,7 +18,8 @@ public sealed partial class PeriodPicker : UserControl
 
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
-        if (e.Key != Key.Enter)
+        // In the calendar, Enter chooses a day.
+        if (e.Key != Key.Enter || e.Source is not TextBox)
         {
             return;
         }
@@ -37,7 +38,7 @@ public sealed partial class PeriodPicker : UserControl
     // On the way from one field to the other, the dates may not fit together yet.
     private void OnLostFocus(object? sender, RoutedEventArgs e) => Dispatcher.UIThread.Post(() =>
     {
-        if (!RangeBoxes.IsKeyboardFocusWithin)
+        if (!RangeBoxes.IsKeyboardFocusWithin && !FromBox.IsOpen && !ToBox.IsOpen)
         {
             Apply();
         }

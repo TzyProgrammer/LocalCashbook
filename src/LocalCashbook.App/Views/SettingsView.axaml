@@ -94,6 +94,18 @@
                 </StackPanel>
               </DockPanel>
             </Border>
+            <Border Classes="setting">
+              <DockPanel>
+                <StackPanel Name="LanguageChoices" DockPanel.Dock="Right" Classes="choices" Orientation="Horizontal" Spacing="10">
+                  <RadioButton Classes="card line" GroupName="Language" IsChecked="{Binding IsIndonesian}" Content="{x:Static app:SettingsStrings.Indonesian}" />
+                  <RadioButton Classes="card line" GroupName="Language" IsChecked="{Binding IsEnglish}" Content="{x:Static app:SettingsStrings.English}" />
+                </StackPanel>
+                <StackPanel>
+                  <TextBlock Classes="label" Text="{x:Static app:SettingsStrings.Language}" />
+                  <TextBlock Classes="muted" Text="{x:Static app:SettingsStrings.LanguageText}" />
+                </StackPanel>
+              </DockPanel>
+            </Border>
           </StackPanel>
         </Border>
 

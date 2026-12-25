@@ -70,13 +70,63 @@ public class DateTextTests
         Assert.Equal(expected, DateText.Range(new Period(DateOnly.Parse(from, null), DateOnly.Parse(to, null)), knownYear: 2027));
 
     [Fact]
-    public void Every_day_can_be_read_back_from_what_is_written()
+    public void Writes_dates_in_English_with_the_day_before_the_month()
     {
+        Languages.Keep(Language.English);
+        Assert.Equal(("Thu 18", "18 Mar 27", "Thursday, 18 March", "March 2027"), (DateText.Day(Today), DateText.Compact(Today), DateText.DayAndMonth(Today), DateText.Month(Today)));
+        Assert.Equal(("18 March 2027", "18 March", "18 Mar"), (DateText.Full(Today), DateText.DateAndMonth(Today), DateText.DateAndShortMonth(Today)));
+        Assert.Equal(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], Enumerable.Range(1, 7).Select(day => DateText.ShortDay((DayOfWeek)(day % 7))));
+        Assert.Equal(
+            ["today at 20:15", "yesterday at 08:05", "Tuesday, 16 March at 00:00", "31 December 2026 at 23:59"],
+            ((DateTime[])[new(2027, 3, 18, 20, 15, 0), new(2027, 3, 17, 8, 5, 0), new(2027, 3, 16), new(2026, 12, 31, 23, 59, 0)])
+                .Select(moment => DateText.Moment(new DateTimeOffset(moment, TimeSpan.Zero), Today)));
+    }
+
+    [Theory]
+    [InlineData("2027-02-01", "2027-02-28", "February")]
+    [InlineData("2026-12-01", "2026-12-31", "December 2026")]
+    [InlineData("2027-02-01", "2027-02-18", "1 to 18 February")]
+    [InlineData("2027-01-25", "2027-02-03", "25 January to 3 February")]
+    [InlineData("2026-12-25", "2027-01-03", "25 December 2026 to 3 January 2027")]
+    [InlineData("2026-01-01", "2026-12-31", "2026")]
+    public void Describes_a_period_in_English(string from, string to, string expected)
+    {
+        Languages.Keep(Language.English);
+        Assert.Equal(expected, DateText.Range(new Period(DateOnly.Parse(from, null), DateOnly.Parse(to, null)), knownYear: 2027));
+    }
+
+    /// <summary>Somebody who has just changed the language still types the old names now and then.</summary>
+    [Theory]
+    [InlineData("Thu 18", "2027-03-18")]
+    [InlineData("thursday, 18", "2027-03-18")]
+    [InlineData("28 december", "2026-12-28")]
+    [InlineData("28 dec 26", "2026-12-28")]
+    [InlineData("28 desember", "2026-12-28")]
+    [InlineData("5 may 2026", "2026-05-05")]
+    [InlineData("5 mei 2026", "2026-05-05")]
+    [InlineData("17 aug 2026", "2026-08-17")]
+    [InlineData("17 agu 2026", "2026-08-17")]
+    public void Understands_the_names_of_both_languages_in_either_one(string text, string expected)
+    {
+        foreach (var language in Enum.GetValues<Language>())
+        {
+            Languages.Keep(language);
+            Assert.Equal(DateOnly.Parse(expected, null), DateText.Parse(text, March, Today));
+        }
+    }
+
+    [Theory]
+    [InlineData(Language.Indonesian)]
+    [InlineData(Language.English)]
+    public void Every_day_can_be_read_back_from_what_is_written(Language language)
+    {
+        Languages.Keep(language);
         for (var date = new DateOnly(2026, 1, 1); date <= Today; date = date.AddDays(1))
         {
             var month = new DateOnly(date.Year, date.Month, 1);
             Assert.Equal(date, DateText.Parse(DateText.Day(date), month, Today));
             Assert.Equal(date, DateText.Parse(DateText.Compact(date), March, Today));
+            Assert.Equal(date, DateText.Parse(DateText.Full(date), March, Today));
         }
     }
 }

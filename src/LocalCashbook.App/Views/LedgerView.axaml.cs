@@ -18,8 +18,12 @@ public sealed partial class LedgerView : UserControl
         RowsList.AddHandler(KeyDownEvent, OnRowsKeyDown, RoutingStrategies.Tunnel);
         SearchBox.AddHandler(KeyDownEvent, OnSearchKeyDown, RoutingStrategies.Tunnel);
 
+        // A click in the field itself does not close the list below it.
+        CategoryPopup.OverlayInputPassThroughElement = CategoryBox;
+
         DateBox.LostFocus += (_, _) => ViewModel?.Draft.TidyDate();
         CategoryBox.LostFocus += OnCategoryLostFocus;
+        CategoryBox.AddHandler(PointerPressedEvent, OnCategoryPressed, RoutingStrategies.Bubble, handledEventsToo: true);
         SuggestionList.AddHandler(PointerReleasedEvent, OnSuggestionPicked, RoutingStrategies.Bubble, handledEventsToo: true);
         RowsList.AddHandler(GotFocusEvent, OnRowGotFocus);
         RowsList.DoubleTapped += OnRowDoubleTapped;
@@ -92,6 +96,10 @@ public sealed partial class LedgerView : UserControl
                 // Right after saving, there is no typing to undo yet, so this can only mean the transaction.
                 e.Handled = true;
                 viewModel.UndoCommand.Execute(null);
+                break;
+            case Key.Escape when DateBox.IsOpen:
+                e.Handled = true;
+                DateBox.Close();
                 break;
             case Key.Escape when draft.IsChoosing:
                 e.Handled = true;
@@ -172,6 +180,24 @@ public sealed partial class LedgerView : UserControl
         }
     }
 
+    // Like a drop-down: a click opens the list, and another one on the arrow closes it.
+    private void OnCategoryPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (ViewModel?.Draft is not { } draft || !e.Properties.IsLeftButtonPressed)
+        {
+            return;
+        }
+
+        if (!draft.IsChoosing)
+        {
+            draft.ShowChoices();
+        }
+        else if (CategoryArrow.IsUnder(e))
+        {
+            draft.IsChoosing = false;
+        }
+    }
+
     // Leaving the field with Tab or the mouse completes the name, just like Enter does.
     private void OnCategoryLostFocus(object? sender, RoutedEventArgs e)
     {
@@ -188,9 +214,9 @@ public sealed partial class LedgerView : UserControl
 
     private void OnSuggestionPicked(object? sender, PointerReleasedEventArgs e)
     {
-        if (e.Source is Control { DataContext: string category } && ViewModel is { } viewModel)
+        if (e.Source is Control { DataContext: CategoryChoice category } && ViewModel is { } viewModel)
         {
-            viewModel.Draft.Choose(category);
+            viewModel.Draft.Choose(category.Name);
             OnFocusRequested(this, LedgerField.Note);
         }
     }

@@ -22,4 +22,5 @@ installer/Output/
 *.lcbackup
 keys.json
 *.xlsx
+*.pdf
 *.docx

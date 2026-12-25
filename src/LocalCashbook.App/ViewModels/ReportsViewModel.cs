@@ -7,7 +7,13 @@ using LocalCashbook.Core.Rules;
 
 namespace LocalCashbook.App.ViewModels;
 
-/// <summary>Shows what a report is going to look like, and saves it for Word or Excel.</summary>
+public enum ReportField
+{
+    Password,
+    Repeat,
+}
+
+/// <summary>Shows what a report is going to look like, and saves it as a PDF or for Excel, with or without a password.</summary>
 public sealed partial class ReportsViewModel : ObservableObject
 {
     private readonly IReports _reports;
@@ -26,6 +32,12 @@ public sealed partial class ReportsViewModel : ObservableObject
         Period.PropertyChanged += OnPeriodChanged;
     }
 
+    /// <summary>Raised when the text in a field has to be typed again.</summary>
+    public event EventHandler<ReportField>? Rejected;
+
+    /// <summary>Draws the pages that are on the screen into a PDF. Only the view can do that.</summary>
+    public Func<string, Task<byte[]>>? Print { get; set; }
+
     public PeriodViewModel Period { get; }
 
     public string PeriodLabel => Period.Mode.Kind switch
@@ -37,15 +49,30 @@ public sealed partial class ReportsViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsExcel), nameof(SaveText))]
-    public partial bool IsWord { get; set; } = true;
+    public partial bool IsPdf { get; set; } = true;
 
     public bool IsExcel
     {
-        get => !IsWord;
-        set => IsWord = !value;
+        get => !IsPdf;
+        set => IsPdf = !value;
     }
 
-    public string SaveText => IsWord ? ReportStrings.SaveWord : ReportStrings.SaveExcel;
+    public string SaveText => IsPdf ? ReportStrings.SavePdf : ReportStrings.SaveExcel;
+
+    /// <summary>Whether the file gets a password.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(LockState), nameof(LockText))]
+    public partial bool IsLocked { get; set; }
+
+    public string LockState => IsLocked ? SettingsStrings.On : SettingsStrings.Off;
+
+    public string LockText => IsLocked ? ReportStrings.Locked : ReportStrings.NotLocked;
+
+    [ObservableProperty]
+    public partial string Password { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string Repeat { get; set; } = string.Empty;
 
     /// <summary>Empty until the figures have been read for the first time.</summary>
     [ObservableProperty]
@@ -68,21 +95,20 @@ public sealed partial class ReportsViewModel : ObservableObject
 
     public bool HasSaved => SavedPath is not null;
 
+    private (string Problem, ReportField Field)? Mistake => this switch
+    {
+        { IsLocked: false } => null,
+        { Password.Length: < PasswordRules.MinimumReportLength } => (ReportStrings.PasswordTooShort, ReportField.Password),
+        _ when Password != Repeat => (CommonStrings.PasswordsDiffer, ReportField.Repeat),
+        _ => null,
+    };
+
     /// <summary>Reads the figures again. Called every time the page appears.</summary>
     public async Task LoadAsync()
     {
-        var load = ++_loads;
         try
         {
-            var preview = await ReadAsync();
-
-            // While clicking through the months, only the last answer counts.
-            if (load == _loads)
-            {
-                var shown = Sheet?.Name ?? ReportText.Details;
-                Preview = preview;
-                Sheet = preview.Sheets.Single(sheet => sheet.Name == shown);
-            }
+            await ReadAsync();
         }
         catch (VaultLockedException)
         {
@@ -90,7 +116,22 @@ public sealed partial class ReportsViewModel : ObservableObject
         }
     }
 
-    private async Task<ReportPreview> ReadAsync() => new(await _reports.GetAsync(Period.Current), _time.Today());
+    /// <summary>A password only stays here for as long as it takes to make the files.</summary>
+    public void ForgetPassword() => Password = Repeat = string.Empty;
+
+    private async Task ReadAsync()
+    {
+        var load = ++_loads;
+        var preview = new ReportPreview(await _reports.GetAsync(Period.Current), _time.Today());
+
+        // While clicking through the months, only the last answer counts.
+        if (load == _loads)
+        {
+            var shown = Sheet?.Name ?? ReportText.Details;
+            Preview = preview;
+            Sheet = preview.Sheets.Single(sheet => sheet.Name == shown);
+        }
+    }
 
     [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task SaveAsync()
@@ -100,24 +141,32 @@ public sealed partial class ReportsViewModel : ObservableObject
             return;
         }
 
+        if (Mistake is { } mistake)
+        {
+            Say(mistake.Problem, isProblem: true);
+            Rejected?.Invoke(this, mistake.Field);
+            return;
+        }
+
         _isSaving = true;
         var path = string.Empty;
         try
         {
-            var (kind, period) = (IsWord ? FileKind.Word : FileKind.Excel, Period.Current);
-            if (await _files.ChooseTargetAsync(kind, ReportText.FileName(period)) is not { } chosen)
+            var (kind, password) = (IsPdf ? FileKind.Pdf : FileKind.Excel, IsLocked ? Password : null);
+            if (await _files.ChooseTargetAsync(kind, ReportText.FileName(Period.Current)) is not { } chosen)
             {
                 return;
             }
 
             // The application can lock itself while the window of the operating system is open. Then this gives nothing.
             path = chosen;
-            var report = await _reports.GetAsync(period);
+            await ReadAsync();
             Say(ReportStrings.Saving);
-            await (kind == FileKind.Word
-                ? _reports.ExportWordAsync(report, new ReportPreview(report, _time.Today()).PrintCharts(), path)
-                : _reports.ExportExcelAsync(report, path));
-            Say(ReportStrings.Saved(Path.GetFileName(path), Path.GetFileName(Path.GetDirectoryName(path)) is { Length: > 0 } folder ? folder : path));
+            await (kind == FileKind.Pdf
+                ? _reports.ExportPdfAsync(await Print!(Preview!.Title), path, password)
+                : _reports.ExportExcelAsync(Preview!.Report, path, password));
+            var folder = Path.GetFileName(Path.GetDirectoryName(path)) is { Length: > 0 } name ? name : path;
+            Say(ReportStrings.Saved(Path.GetFileName(path), folder, isLocked: password is not null));
             SavedPath = path;
         }
         catch (FileInUseException)
@@ -157,5 +206,12 @@ public sealed partial class ReportsViewModel : ObservableObject
         }
     }
 
-    partial void OnIsWordChanged(bool value) => Say(string.Empty);
+    // What was said was about another file, and an explanation disappears as soon as the owner starts fixing the problem.
+    partial void OnIsPdfChanged(bool value) => Say(string.Empty);
+
+    partial void OnIsLockedChanged(bool value) => Say(string.Empty);
+
+    partial void OnPasswordChanged(string value) => Say(string.Empty);
+
+    partial void OnRepeatChanged(string value) => Say(string.Empty);
 }

@@ -1,6 +1,7 @@
 <!--
   Two sets of the same colour names. "Kertas" (light) is ruled paper, "Karbon" (dark) is carbon paper.
-  Blue always means money in, red means money out, and the highlighter marks what is being filled in.
+  Blue always means money in, red means money out, and the highlighter marks what is being filled in. When something
+  changes, green is for the better, and red for the worse.
 -->
 <ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:charts="using:LocalCashbook.App.Charts">
@@ -15,6 +16,7 @@
       <SolidColorBrush x:Key="Edge" Color="#A9B7D3" />
       <SolidColorBrush x:Key="Blue" Color="#2A3FB5" />
       <SolidColorBrush x:Key="Red" Color="#BE1E2D" />
+      <SolidColorBrush x:Key="Green" Color="#14733F" />
       <SolidColorBrush x:Key="Selection" Color="#E6EBFF" />
       <SolidColorBrush x:Key="Hover" Color="#F4F6FD" />
       <SolidColorBrush x:Key="MarginRule" Color="#E7A9B0" />
@@ -54,6 +56,7 @@
       <SolidColorBrush x:Key="Edge" Color="#4C587C" />
       <SolidColorBrush x:Key="Blue" Color="#A3B4FF" />
       <SolidColorBrush x:Key="Red" Color="#FF9C98" />
+      <SolidColorBrush x:Key="Green" Color="#7ED6A2" />
       <SolidColorBrush x:Key="Selection" Color="#28325A" />
       <SolidColorBrush x:Key="Hover" Color="#1D2440" />
       <SolidColorBrush x:Key="MarginRule" Color="#7A4550" />

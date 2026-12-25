@@ -3,6 +3,7 @@ using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LocalCashbook.Core.Contracts;
+using LocalCashbook.Core.Rules;
 
 namespace LocalCashbook.App.ViewModels;
 
@@ -17,12 +18,13 @@ public sealed partial class SetupViewModel : ObservableObject
     private readonly RecoveryKeyStepViewModel _recoveryKey;
     private readonly WalletsStepViewModel _wallets = new();
 
-    public SetupViewModel(IVault vault, ICommand restoreCommand, ICommand demoCommand)
+    public SetupViewModel(IVault vault, ICommand restoreCommand, ICommand demoCommand, ICommand chooseLanguageCommand)
     {
         ArgumentNullException.ThrowIfNull(vault);
         _vault = vault;
         RestoreCommand = restoreCommand;
         DemoCommand = demoCommand;
+        ChooseLanguageCommand = chooseLanguageCommand;
         _recoveryKey = new RecoveryKeyStepViewModel(vault.GenerateRecoveryKey());
         Steps = [_password, _recoveryKey, _wallets];
         Current = _password;
@@ -39,6 +41,11 @@ public sealed partial class SetupViewModel : ObservableObject
 
     /// <summary>Has a look around first, without a password.</summary>
     public ICommand DemoCommand { get; }
+
+    /// <summary>Starts again in <see cref="OtherLanguage"/>.</summary>
+    public ICommand ChooseLanguageCommand { get; }
+
+    public Language OtherLanguage { get; } = Languages.Say(Language.English, Language.Indonesian);
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(NextText), nameof(IsFirst))]

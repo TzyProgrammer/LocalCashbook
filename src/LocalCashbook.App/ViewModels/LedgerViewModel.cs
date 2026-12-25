@@ -244,6 +244,19 @@ public sealed partial class LedgerViewModel : ObservableObject
         Notify(LedgerStrings.Saved(CreateRow(entry).Title, entry.Type, entry.Amount, entry.Fee), canUndo: true);
     }
 
+    /// <summary>Uses a day from the calendar. After changing the date of an old transaction, only Enter is left to press.</summary>
+    [RelayCommand]
+    private void PickDate(DateOnly date)
+    {
+        Draft.PickDate(date);
+        RequestFocus(Draft switch
+        {
+            { IsTransfer: true } => LedgerField.TransferAmount,
+            { IsEditing: true } => Draft.AmountField,
+            _ => LedgerField.Category,
+        });
+    }
+
     [RelayCommand(CanExecute = nameof(CanUndo))]
     private async Task UndoAsync()
     {

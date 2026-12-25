@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Documents;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Media.Imaging;
@@ -27,13 +28,20 @@ internal sealed class RunningApp : IDisposable
 
     /// <param name="prepare">Puts files in the data folder before the application starts.</param>
     /// <param name="today">The date on the clock, or 1 January 2027 when empty.</param>
-    public RunningApp(Action<DataFolder>? prepare = null, DateOnly? today = null)
+    /// <param name="language">What the owner has chosen before. There is never more than one application at the same time.</param>
+    public RunningApp(Action<DataFolder>? prepare = null, DateOnly? today = null, Language language = Language.Indonesian)
     {
         prepare?.Invoke(_folder);
+        if (language != Language.Indonesian)
+        {
+            new Appearance(_folder).Choose(language);
+        }
+
         Time = new ManualTime(today ?? new DateOnly(2027, 1, 1));
         Vault = new Vault(_folder, Time);
         AutoLock = new AutoLock(Vault, Time);
         Services = Services.Create(Vault, _folder, Time, AutoLock, Files);
+        Assert.IsType<App>(Application.Current).Follow(Services.Appearance);
         ViewModel = new MainViewModel(Services);
         Window = new MainWindow { DataContext = ViewModel };
         AutoLock.Watch(Window);
@@ -64,22 +72,27 @@ internal sealed class RunningApp : IDisposable
     /// <summary>The name of the control that receives the next key press.</summary>
     public string? FocusedName => Window.FocusManager?.GetFocusedElement() is Control control ? NameOf(control) : null;
 
-    public IEnumerable<string> VisibleTexts => Window.GetVisualDescendants().OfType<TextBlock>()
-        .Where(text => text.IsEffectivelyVisible && !string.IsNullOrEmpty(text.Text))
-        .Select(text => text.Text!);
+    public IEnumerable<string> VisibleTexts => TextsIn(Window);
 
     /// <summary>Creates a ledger without going through the screens.</summary>
     /// <param name="today">The date on the clock, or 1 January 2027 when empty.</param>
-    public static async Task<RunningApp> StartUnlockedAsync(string? recoveryKey = null, DateOnly? today = null, Action<DataFolder>? prepare = null)
+    public static async Task<RunningApp> StartUnlockedAsync(
+        string? recoveryKey = null, DateOnly? today = null, Action<DataFolder>? prepare = null, Language language = Language.Indonesian)
     {
-        var app = new RunningApp(prepare, today);
+        var app = new RunningApp(prepare, today, language);
         await app.Vault.CreateAsync(
             Password,
             recoveryKey ?? RecoveryKey.Generate(),
-            [new("Bank", WalletKind.Bank, 2_000_000), new("E-wallet", WalletKind.Ewallet, 0), new("Tunai", WalletKind.Cash, 200_000)]);
-        await app.WaitForAsync(() => app.FocusedName == "Kategori");
+            [new("Bank", WalletKind.Bank, 2_000_000), new("E-wallet", WalletKind.Ewallet, 0), new(SetupStrings.DefaultCash, WalletKind.Cash, 200_000)]);
+        await app.WaitForAsync(() => app.FocusedName == LedgerStrings.Category);
         return app;
     }
+
+    /// <summary>Everything that is written in a part of the window. A sentence with colours counts as one text.</summary>
+    public static IEnumerable<string> TextsIn(Visual part) => part.GetVisualDescendants().OfType<TextBlock>()
+        .Where(block => block.IsEffectivelyVisible)
+        .Select(block => block.Inlines is { Count: > 0 } words ? string.Concat(words.OfType<Run>().Select(word => word.Text)) : block.Text)
+        .Where(text => !string.IsNullOrEmpty(text))!;
 
     public void Type(string text)
     {
@@ -118,7 +131,7 @@ internal sealed class RunningApp : IDisposable
     {
         var shell = ViewModel.Shell!;
         var index = shell.Pages.ToList().FindIndex(link => link.Title == page);
-        Find<ListBox>("Menu utama").ContainerFromItem(shell.Current)!.Focus();
+        Find<ListBox>(ShellStrings.Menu).ContainerFromItem(shell.Current)!.Focus();
         for (var from = shell.Pages.ToList().IndexOf(shell.Current); from != index; from += Math.Sign(index - from))
         {
             Press(index > from ? Key.Down : Key.Up);

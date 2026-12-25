@@ -20,7 +20,7 @@ public class ThemeTests
 
     private static readonly (string Text, string Background)[] Pairs =
     [
-        ("Ink", "Page"), ("MutedInk", "Page"), ("Blue", "Page"), ("Red", "Page"),
+        ("Ink", "Page"), ("MutedInk", "Page"), ("Blue", "Page"), ("Red", "Page"), ("Green", "Page"),
         ("Ink", "Selection"), ("MutedInk", "Selection"), ("Blue", "Selection"), ("Red", "Selection"),
         ("Ink", "Hover"), ("MutedInk", "Hover"), ("Blue", "Hover"), ("Red", "Hover"),
         ("Ink", "Highlight"), ("Blue", "Highlight"), ("Red", "Highlight"), ("HighlightInk", "Highlight"), ("HighlightMutedInk", "Highlight"),
@@ -69,6 +69,34 @@ public class ThemeTests
         Assert.Equal(Theme.Light, new Appearance(folder).Theme);
     }
 
+    /// <summary>However often somebody goes back and forth, the screen always has the colours that were chosen last.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Every_click_on_a_theme_counts(bool withKeyboard)
+    {
+        using var app = await RunningApp.StartUnlockedAsync(today: new DateOnly(2027, 3, 18));
+        app.Open("Pengaturan");
+        await app.WaitForAsync(() => app.FindAll<RadioButton>("Karbon").Count == 1);
+        (string Name, ThemeVariant Variant)[] themes = [("Kertas", ThemeVariant.Light), ("Karbon", ThemeVariant.Dark), ("Ikuti sistem", ThemeVariant.Default)];
+        foreach (var next in (int[])[1, 0, 1, 0, 1, 2, 0, 1, 2, 0, 2, 1, 0, 2, 1, 2, 1])
+        {
+            var button = app.Find<RadioButton>(themes[next].Name);
+            if (withKeyboard)
+            {
+                button.Focus();
+                app.Press(Key.Space);
+            }
+            else
+            {
+                app.Click(button);
+            }
+
+            Assert.Equal(themes[next].Variant, app.Window.RequestedThemeVariant);
+            Assert.Equal([themes[next].Name], themes.Select(theme => theme.Name).Where(name => app.Find<RadioButton>(name).IsChecked == true));
+        }
+    }
+
     /// <summary>What is going to be printed has the colours of paper, also when the screen is dark.</summary>
     [AvaloniaFact]
     public async Task Paper_stays_white_in_the_dark()
@@ -78,8 +106,8 @@ public class ThemeTests
         app.Services.Appearance.Choose(Theme.Dark);
         app.Open("Laporan");
         await app.WaitForAsync(() => app.VisibleTexts.Contains("Laporan keuangan Maret 2027"));
-        app.Photograph("6-laporan-word-karbon");
-        var inside = app.Window.GetVisualDescendants().OfType<WordPreview>().Single().GetVisualDescendants().ToList();
+        app.Photograph("6-laporan-pdf-karbon");
+        var inside = app.Window.GetVisualDescendants().OfType<ReportPageView>().First().GetVisualDescendants().ToList();
         var paper = inside.OfType<Border>().First(border => border.Classes.Contains("paper"));
         Assert.Equal((ColorOf("Page", "Light"), ColorOf("Ink", "Light")), (ColorOf(paper.Background), ColorOf(TextElement.GetForeground(paper))));
         var charts = inside.OfType<Chart>().ToList();
@@ -87,9 +115,9 @@ public class ThemeTests
         Assert.All(charts, chart => Assert.Equal(ColorOf("RedFill", "Light"), ColorOf(chart.Colors.Expense)));
     }
 
-    private static Color ColorOf(IBrush? brush) => Assert.IsType<ISolidColorBrush>(brush, exactMatch: false).Color;
+    internal static Color ColorOf(IBrush? brush) => Assert.IsType<ISolidColorBrush>(brush, exactMatch: false).Color;
 
-    private static Color ColorOf(string name, string theme)
+    internal static Color ColorOf(string name, string theme = "Light")
     {
         if (name.StartsWith('#'))
         {

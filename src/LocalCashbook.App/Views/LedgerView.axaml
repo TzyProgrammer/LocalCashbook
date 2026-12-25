@@ -70,11 +70,24 @@
     <!-- The yellow line. Enter goes from left to right, and saves at the end. -->
     <Border Name="DraftLine" Grid.Row="3" Classes="draft">
       <c:LedgerLine>
-        <TextBox Name="DateBox" c:SelectOnClick.IsEnabled="True" Classes="draft" MaxLength="20" Text="{Binding Draft.DateInput}" AutomationProperties.Name="{x:Static app:LedgerStrings.Date}" />
-        <TextBox Name="CategoryBox" Grid.Column="1" Classes="draft strong" MaxLength="40" IsVisible="{Binding !Draft.IsTransfer}" Text="{Binding Draft.CategoryInput}" PlaceholderText="{x:Static app:LedgerStrings.Category}" AutomationProperties.Name="{x:Static app:LedgerStrings.Category}" />
-        <Popup Grid.Column="1" PlacementTarget="CategoryBox" Placement="BottomEdgeAlignedLeft" VerticalOffset="4" ShouldUseOverlayLayer="True" IsOpen="{Binding Draft.IsChoosing}">
+        <c:DateBox x:Name="DateBox" c:SelectOnClick.IsEnabled="True" Classes="draft" MaxLength="20" Text="{Binding Draft.DateInput}" Date="{Binding Draft.Date}" Latest="{Binding Draft.Today}" PickCommand="{Binding PickDateCommand}" AutomationProperties.Name="{x:Static app:LedgerStrings.Date}" />
+        <TextBox Name="CategoryBox" c:SelectOnClick.IsEnabled="True" Grid.Column="1" Classes="draft strong" MaxLength="40" IsVisible="{Binding !Draft.IsTransfer}" Text="{Binding Draft.CategoryInput}" PlaceholderText="{x:Static app:LedgerStrings.Category}" AutomationProperties.Name="{x:Static app:LedgerStrings.Category}" AutomationProperties.HelpText="{x:Static app:LedgerStrings.OpenCategories}">
+          <TextBox.InnerRightContent>
+            <c:Icon x:Name="CategoryArrow" Classes="field" Data="{x:Static c:Icons.Open}" />
+          </TextBox.InnerRightContent>
+        </TextBox>
+        <Popup Name="CategoryPopup" Grid.Column="1" PlacementTarget="CategoryBox" Placement="BottomEdgeAlignedLeft" VerticalOffset="4" ShouldUseOverlayLayer="True" IsLightDismissEnabled="True" OverlayDismissEventPassThrough="True" IsOpen="{Binding Draft.IsChoosing, Mode=TwoWay}">
           <Border Classes="suggestions">
-            <ListBox Name="SuggestionList" ItemsSource="{Binding Draft.Suggestions}" SelectedIndex="{Binding Draft.SuggestionIndex, Mode=OneWay}" Focusable="False" AutomationProperties.Name="{x:Static app:LedgerStrings.Suggestions}" />
+            <ListBox Name="SuggestionList" ItemsSource="{Binding Draft.Suggestions}" SelectedIndex="{Binding Draft.SuggestionIndex, Mode=OneWay}" Focusable="False" AutomationProperties.Name="{x:Static app:LedgerStrings.Categories}">
+              <ListBox.ItemTemplate>
+                <DataTemplate DataType="vm:CategoryChoice">
+                  <DockPanel>
+                    <TextBlock DockPanel.Dock="Right" Classes="small income" Margin="16,0,0,0" VerticalAlignment="Center" Text="{x:Static app:LedgerStrings.Income}" IsVisible="{Binding IsIncome}" />
+                    <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                  </DockPanel>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
           </Border>
         </Popup>
         <TextBox Name="NoteBox" Grid.Column="2" Classes="draft" MaxLength="200" IsVisible="{Binding !Draft.IsTransfer}" Text="{Binding Draft.Note}" PlaceholderText="{x:Static app:LedgerStrings.Note}" AutomationProperties.Name="{x:Static app:LedgerStrings.Note}" />

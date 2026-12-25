@@ -25,6 +25,10 @@ public static class Icons
 
     public static Geometry Next { get; } = Geometry.Parse("m9 18 6-6-6-6");
 
+    public static Geometry Open { get; } = Geometry.Parse("m6 9 6 6 6-6");
+
+    public static Geometry Calendar { get; } = Geometry.Parse("M8 2v4 M16 2v4 M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z M3 10h18");
+
     public static Geometry Warning { get; } = Geometry.Parse("m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3 M12 9v4 M12 17h.01");
 
     public static Geometry Search { get; } = Geometry.Parse("m21 21-4.34-4.34 M19 11a8 8 0 1 1-16 0 8 8 0 1 1 16 0");

@@ -30,4 +30,10 @@ public interface ICatalog
 
     /// <summary>Hides a category from new transactions, or offers it again. Old transactions keep it either way.</summary>
     Task SetArchivedAsync(long categoryId, bool isArchived);
+
+    /// <summary>
+    /// Makes the names that came with the application follow its language. Names that the owner has chosen stay as they
+    /// are. Opening the ledger already does this, so it is only needed after choosing another language.
+    /// </summary>
+    Task TranslateAsync();
 }

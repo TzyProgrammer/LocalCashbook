@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
+using Avalonia.Input;
 using Avalonia.Media;
 
 namespace LocalCashbook.App.Controls;
@@ -32,6 +33,13 @@ public sealed class Icon : Control
     {
         get => GetValue(ForegroundProperty);
         set => SetValue(ForegroundProperty, value);
+    }
+
+    /// <summary>Whether the pointer is on the icon, or between its lines, or just next to it.</summary>
+    public bool IsUnder(PointerEventArgs e)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+        return new Rect(Bounds.Size).Inflate(6).Contains(e.GetPosition(this));
     }
 
     public override void Render(DrawingContext context)

@@ -25,10 +25,19 @@ public sealed partial class PeriodViewModel : ObservableObject
     public partial PeriodMode Mode { get; set; } = PeriodMode.Choices[0];
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(FromDate))]
     public partial string FromInput { get; set; } = string.Empty;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ToDate))]
     public partial string ToInput { get; set; } = string.Empty;
+
+    /// <summary>The first day as it is read, or <see langword="null"/> when it cannot be.</summary>
+    public DateOnly? FromDate => DateText.Parse(FromInput, Current.From, Today);
+
+    public DateOnly? ToDate => DateText.Parse(ToInput, Current.To, Today);
+
+    public DateOnly Today => _time.Today();
 
     [ObservableProperty]
     public partial string? Problem { get; private set; }
@@ -60,13 +69,11 @@ public sealed partial class PeriodViewModel : ObservableObject
     [RelayCommand]
     private void ApplyRange()
     {
-        var today = _time.Today();
-        var from = DateText.Parse(FromInput, Current.From, today);
-        var to = DateText.Parse(ToInput, Current.To, today);
+        var (from, to) = (FromDate, ToDate);
         Problem = (from, to) switch
         {
             (null, _) or (_, null) => PeriodStrings.Unreadable,
-            ({ } first, _) when first > today => PeriodStrings.NotYet(first),
+            ({ } first, _) when first > Today => PeriodStrings.NotYet(first),
             ({ } first, { } last) when last < first => PeriodStrings.Reversed(first, last),
             _ => null,
         };
@@ -76,6 +83,32 @@ public sealed partial class PeriodViewModel : ObservableObject
             Current = new Period(from!.Value, to!.Value);
             WriteRange();
         }
+    }
+
+    /// <summary>Uses a day from the calendar. The last day never stays before the first one.</summary>
+    [RelayCommand]
+    private void PickFrom(DateOnly date)
+    {
+        FromInput = DateText.Compact(date);
+        if (ToDate is null || ToDate < date)
+        {
+            ToInput = FromInput;
+        }
+
+        ApplyRange();
+    }
+
+    /// <inheritdoc cref="PickFrom"/>
+    [RelayCommand]
+    private void PickTo(DateOnly date)
+    {
+        ToInput = DateText.Compact(date);
+        if (FromDate is null || FromDate > date)
+        {
+            FromInput = ToInput;
+        }
+
+        ApplyRange();
     }
 
     private void Move(int step) =>

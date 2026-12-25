@@ -1,20 +1,26 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using static LocalCashbook.Core.Rules.Languages;
 
 namespace LocalCashbook.Core.Rules;
 
 /// <summary>
-/// Reads and writes rupiah the way people type them: 25rb, 1,2jt, 25.000, or Rp 45.000.
+/// Reads and writes rupiah the way people type them: 25rb, 1,2jt, 25.000, or Rp 45.000. In English, the point and the
+/// comma change places, and 25k and 1.2m are short forms as well.
 /// </summary>
 public static partial class AmountText
 {
     /// <summary>One rupiah below a trillion. Anything larger is a typing mistake.</summary>
     public const long Maximum = 999_999_999_999;
 
-    // Fixed here instead of taken from the id-ID culture, so the result never depends on the operating system.
+    // Fixed here instead of taken from a culture, so the result never depends on the operating system.
     private static readonly NumberFormatInfo Indonesian = new() { NumberGroupSeparator = ".", NumberDecimalSeparator = "," };
 
-    public static string Format(long amount) => amount.ToString("#,0", Indonesian);
+    private static readonly NumberFormatInfo English = new() { NumberGroupSeparator = ",", NumberDecimalSeparator = "." };
+
+    private static NumberFormatInfo Signs => Say(Indonesian, English);
+
+    public static string Format(long amount) => amount.ToString("#,0", Signs);
 
     /// <summary>Rp45.000</summary>
     public static string Rupiah(long amount) => $"Rp{Format(amount)}";
@@ -24,21 +30,21 @@ public static partial class AmountText
     {
         return Math.Abs(amount) switch
         {
-            >= 1_000_000_000 => In(1_000_000_000, "M"),
-            >= 1_000_000 => In(1_000_000, "jt"),
-            >= 1_000 => In(1_000, "rb"),
+            >= 1_000_000_000 => In(1_000_000_000, Say("M", "bn")),
+            >= 1_000_000 => In(1_000_000, Say("jt", "m")),
+            >= 1_000 => In(1_000, Say("rb", "k")),
             _ => Format(amount),
         };
 
-        string In(int unit, string name) => ((decimal)amount / unit).ToString("0.##", Indonesian) + name;
+        string In(int unit, string name) => ((decimal)amount / unit).ToString("0.##", Signs) + name;
     }
 
     /// <summary>Millions without a unit, such as 5,35, for a chart that names the unit in its title.</summary>
     public static string Millions(long amount, int decimals) =>
-        amount == 0 ? "0" : ((decimal)amount / 1_000_000).ToString($"F{decimals}", Indonesian);
+        amount == 0 ? "0" : ((decimal)amount / 1_000_000).ToString($"F{decimals}", Signs);
 
     /// <summary>48,9% for 0.489.</summary>
-    public static string Percent(decimal fraction, int decimals = 1) => (fraction * 100).ToString($"N{decimals}", Indonesian) + "%";
+    public static string Percent(decimal fraction, int decimals = 1) => (fraction * 100).ToString($"N{decimals}", Signs) + "%";
 
     /// <returns>Whole rupiah, zero for an empty text, or <see langword="null"/> when the text cannot be read.</returns>
     public static long? Parse(string? text)
@@ -63,11 +69,18 @@ public static partial class AmountText
 
     private static long? ParseShorthand(string number, string unit)
     {
-        var isMillion = unit is "jt" or "juta";
+        // In Indonesian, "2m" is more likely to mean two miliar, so there it is better not understood than misread.
+        var isEnglish = Current == Language.English && unit is "k" or "m";
+        if (unit == "m" && !isEnglish)
+        {
+            return null;
+        }
 
         // "1.500rb" is one and a half million, but "1.125jt" means 1,125 million. Nobody writes thousands of juta.
-        var normalized = !isMillion && GroupedByThousand().IsMatch(number)
-            ? number.Replace(".", string.Empty, StringComparison.Ordinal)
+        var isMillion = unit is "jt" or "juta" or "m";
+        var isGrouped = !isMillion && (isEnglish ? GroupedByThousandWithCommas() : GroupedByThousand()).IsMatch(number);
+        var normalized = isGrouped
+            ? number.Replace(isEnglish ? "," : ".", string.Empty, StringComparison.Ordinal)
             : number.Replace(',', '.');
 
         return decimal.TryParse(normalized, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var value)
@@ -98,7 +111,7 @@ public static partial class AmountText
     [GeneratedRegex(@"\s")]
     private static partial Regex Whitespace();
 
-    [GeneratedRegex(@"^(?<number>\d+(?:[.,]\d+)?|\d{1,3}(?:\.\d{3})+)(?<unit>rb|ribu|k|jt|juta)$")]
+    [GeneratedRegex(@"^(?<number>\d+(?:[.,]\d+)?|\d{1,3}(?:\.\d{3})+|\d{1,3}(?:,\d{3})+)(?<unit>rb|ribu|k|jt|juta|m)$")]
     private static partial Regex Shorthand();
 
     [GeneratedRegex(@"^\d+$")]

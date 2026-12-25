@@ -13,12 +13,15 @@ namespace LocalCashbook.App.ViewModels;
 public sealed partial class MainViewModel : ObservableObject
 {
     private readonly Services _services;
+    private readonly ShellCommands _commands;
     private DemoStore? _demo;
+    private int _choices;
 
     public MainViewModel(Services services)
     {
         ArgumentNullException.ThrowIfNull(services);
         _services = services;
+        _commands = new ShellCommands(LockCommand, ToggleDemoCommand, ChooseLanguageCommand);
         Screen = CreateScreen();
         services.Vault.StateChanged += (_, _) => ShowScreen();
         services.Backups.Restored += (_, backup) => Shell?.Announce(RestoreStrings.Restored(backup, services.Time.Today()));
@@ -79,6 +82,41 @@ public sealed partial class MainViewModel : ObservableObject
         ShowScreen();
     }
 
+    /// <summary>Makes the whole screen again. Only the names that came with the application change in the ledger itself.</summary>
+    [RelayCommand]
+    private async Task ChooseLanguageAsync(Language language)
+    {
+        var choice = ++_choices;
+        _services.Appearance.Choose(language);
+        if (_demo is not null)
+        {
+            var demo = await DemoStore.OpenAsync(_services.Time);
+            if (_demo is null || choice != _choices)
+            {
+                // In the meantime, somebody has left the demo, or has made another choice. Only the last one counts.
+                demo.Dispose();
+                return;
+            }
+
+            _demo.Dispose();
+            _demo = demo;
+        }
+        else if (_services.Vault.State == VaultState.Unlocked)
+        {
+            try
+            {
+                await _services.Catalog.TranslateAsync();
+            }
+            catch (Exception e) when (e is IOException or VaultLockedException)
+            {
+                // The names stay in the other language until the ledger is opened again.
+            }
+        }
+
+        ShowScreen();
+        Shell?.ShowLanguage();
+    }
+
     private void StopDemo()
     {
         _demo?.Dispose();
@@ -90,10 +128,10 @@ public sealed partial class MainViewModel : ObservableObject
 
     private ObservableObject CreateScreen() => _services.Vault.State switch
     {
-        _ when _demo is not null => new ShellViewModel(_services.For(_demo), LockCommand, ToggleDemoCommand, isDemo: true),
-        VaultState.New => new SetupViewModel(_services.Vault, RestoreCommand, ToggleDemoCommand),
+        _ when _demo is not null => new ShellViewModel(_services.For(_demo), _commands, isDemo: true),
+        VaultState.New => new SetupViewModel(_services.Vault, RestoreCommand, ToggleDemoCommand, ChooseLanguageCommand),
         VaultState.Locked => new LockViewModel(_services.Vault, _services.Time, RestoreCommand),
-        VaultState.Unlocked => new ShellViewModel(_services, LockCommand, ToggleDemoCommand, isDemo: false),
+        VaultState.Unlocked => new ShellViewModel(_services, _commands, isDemo: false),
         _ => new UnreadableViewModel(_services.DataPath, _services.Files, RestoreCommand),
     };
 }

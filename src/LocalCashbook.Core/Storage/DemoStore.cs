@@ -16,15 +16,18 @@ public sealed class DemoStore : LedgerStore, IDisposable
         State = VaultState.Unlocked;
     }
 
-    /// <summary>Fills the ledger with the last six months.</summary>
-    public static Task<DemoStore> OpenAsync(TimeProvider? time = null) => Task.Run(() =>
+    /// <summary>Fills the ledger with the last six months, in the language of this moment.</summary>
+    public static Task<DemoStore> OpenAsync(TimeProvider? time = null) => OpenAsync(Languages.Current, time ?? TimeProvider.System);
+
+    private static Task<DemoStore> OpenAsync(Language language, TimeProvider time) => Task.Run(() =>
     {
+        Languages.Keep(language);
         var connection = LedgerFile.CreateInMemory();
         try
         {
             Migrations.Apply(connection);
             StartingData.Insert(connection, SampleData.Wallets);
-            SampleData.Insert(connection, (time ?? TimeProvider.System).GetLocalNow());
+            SampleData.Insert(connection, time.GetLocalNow());
             return new DemoStore(connection);
         }
         catch

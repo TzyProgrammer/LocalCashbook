@@ -14,11 +14,6 @@ internal static class ExcelReport
     private const string ShareFormat = "0.0%";
     private const string DateFormat = "dd/mm/yyyy";
 
-    // The columns of the last sheet, in the order of WriteDetails.
-    private const string Types = $"{ReportText.Details}!B:B";
-    private const string Amounts = $"{ReportText.Details}!C:C";
-    private const string Categories = $"{ReportText.Details}!E:E";
-
     private static readonly XLColor Ink = XLColor.FromHtml("#17203A");
     private static readonly XLColor MutedInk = XLColor.FromHtml("#55607C");
     private static readonly XLColor HeaderFill = XLColor.FromHtml("#E6EBFF");
@@ -51,8 +46,8 @@ internal static class ExcelReport
         sheet.Cell("A2").SetValue(ReportText.Days(data)).Style.Font.SetFontColor(MutedInk);
 
         var days = data.Period.Until(data.LastDay).Days.ToString(CultureInfo.InvariantCulture);
-        WriteFigure(4, ReportText.Income, SumOf(ReportText.Income), AmountFormat);
-        WriteFigure(5, ReportText.Expense, SumOf(ReportText.Expense), AmountFormat);
+        WriteFigure(4, ReportText.Income, SumOf(EntryType.Income), AmountFormat);
+        WriteFigure(5, ReportText.Expense, SumOf(EntryType.Expense), AmountFormat);
         WriteFigure(6, ReportText.Difference, "B4-B5", AmountFormat);
         WriteFigure(7, ReportText.SavingsRate, $"IF(B4=0,\"{ReportText.Unknown}\",B6/B4)", ShareFormat);
         WriteFigure(8, ReportText.AveragePerDay, $"ROUND(B5/{days},0)", AmountFormat);
@@ -109,7 +104,7 @@ internal static class ExcelReport
         {
             var cell = sheet.Cell(first + i, 1).SetValue(ReportText.Clean(name));
             sheet.Cell(first + i, 2)
-                .SetFormulaA1(SumOf(ReportText.TypeOf(type), CriterionFor(ReportText.Clean(name), cell.Address.ToString()!)))
+                .SetFormulaA1(SumOf(type, CriterionFor(ReportText.Clean(name), cell.Address.ToString()!)))
                 .Style.NumberFormat.SetFormat(AmountFormat);
             WriteShare(first + i);
         }
@@ -154,9 +149,13 @@ internal static class ExcelReport
         sheet.PageSetup.SetRowsToRepeatAtTop(1, 1);
     }
 
+    /// <summary>Adds up the third column of the last sheet, which has the type in its second and the category in its fifth.</summary>
     /// <param name="category">Only the lines with this category, written as Excel wants it, or all of them when empty.</param>
-    private static string SumOf(string type, string? category = null) =>
-        $"SUMIFS({Amounts},{Types},\"{type}\"{(category is null ? string.Empty : $",{Categories},{category}")})";
+    private static string SumOf(EntryType type, string? category = null)
+    {
+        var details = ReportText.Details;
+        return $"SUMIFS({details}!C:C,{details}!B:B,\"{ReportText.TypeOf(type)}\"{(category is null ? string.Empty : $",{details}!E:E,{category}")})";
+    }
 
     /// <summary>
     /// Points at the cell with the name. Excel gives some signs a meaning of their own, so a name with one of those
@@ -184,7 +183,7 @@ internal static class ExcelReport
     {
         for (var i = 0; i < names.Length; i++)
         {
-            var isAmount = names[i] is ReportText.Amount or ReportText.Share || (row > 1 && i == 1);
+            var isAmount = names[i] == ReportText.Amount || names[i] == ReportText.Share || (row > 1 && i == 1);
             sheet.Cell(row, i + 1).SetValue(names[i]).Style.Alignment.SetHorizontal(isAmount ? XLAlignmentHorizontalValues.Right : XLAlignmentHorizontalValues.Left);
         }
 
@@ -207,6 +206,7 @@ internal static class ExcelReport
     {
         sheet.PageSetup.PaperSize = XLPaperSize.A4Paper;
         sheet.PageSetup.FitToPages(1, 0);
+        sheet.PageSetup.Footer.Left.AddText("LocalCashbook").SetBold();
         sheet.PageSetup.Footer.Right.AddText(XLHFPredefinedText.PageNumber);
     }
 }

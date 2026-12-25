@@ -8,7 +8,7 @@ namespace LocalCashbook.App.ViewModels;
 
 public sealed record AutoLockOption(string Text, int Minutes)
 {
-    public static IReadOnlyList<AutoLockOption> Choices { get; } =
+    public static IReadOnlyList<AutoLockOption> Choices =>
         [.. Preferences.AutoLockChoices.Select(minutes => new AutoLockOption(SettingsStrings.LocksAfter(minutes), minutes))];
 }
 
@@ -16,7 +16,7 @@ public sealed record AutoLockOption(string Text, int Minutes)
 /// What protects the ledger, what the application looks like, and what has been deleted. The first part is about the own
 /// ledger, so it is not there in the demo.
 /// </summary>
-public sealed partial class SettingsViewModel(Services services, IDialogs dialogs, ICommand toggleDemoCommand, bool isDemo) : ObservableObject
+public sealed partial class SettingsViewModel(Services services, IDialogs dialogs, ShellCommands commands, bool isDemo) : ObservableObject
 {
     private bool _isLoading;
     private bool _isCopying;
@@ -24,7 +24,10 @@ public sealed partial class SettingsViewModel(Services services, IDialogs dialog
     /// <summary>Raised after a choice, a copy, or a look in the trash, which the rest of the application has to know about.</summary>
     public event EventHandler? Changed;
 
-    public ICommand ToggleDemoCommand { get; } = toggleDemoCommand;
+    public ICommand ToggleDemoCommand { get; } = commands.ToggleDemo;
+
+    /// <summary>Whether the keyboard belongs to the choice of the language when the page appears.</summary>
+    public bool StartsWithLanguage { get; set; }
 
     public bool IsDemo { get; } = isDemo;
 
@@ -71,6 +74,18 @@ public sealed partial class SettingsViewModel(Services services, IDialogs dialog
     {
         get => services.Appearance.Theme == Theme.System;
         set => Choose(Theme.System, value);
+    }
+
+    public bool IsIndonesian
+    {
+        get => services.Appearance.Language == Language.Indonesian;
+        set => Choose(Language.Indonesian, value);
+    }
+
+    public bool IsEnglish
+    {
+        get => services.Appearance.Language == Language.English;
+        set => Choose(Language.English, value);
     }
 
     /// <summary>What just happened.</summary>
@@ -210,9 +225,24 @@ public sealed partial class SettingsViewModel(Services services, IDialogs dialog
     /// <param name="isChosen">The one that is switched off at the same moment says so too, but only the new one counts.</param>
     private void Choose(Theme theme, bool isChosen)
     {
-        if (isChosen)
+        if (!isChosen)
         {
-            services.Appearance.Choose(theme);
+            return;
+        }
+
+        services.Appearance.Choose(theme);
+
+        // A button that still thinks it is the chosen one says nothing when it really is chosen again.
+        OnPropertyChanged(nameof(IsLight));
+        OnPropertyChanged(nameof(IsDark));
+        OnPropertyChanged(nameof(IsSystem));
+    }
+
+    private void Choose(Language language, bool isChosen)
+    {
+        if (isChosen && language != services.Appearance.Language)
+        {
+            commands.ChooseLanguage.Execute(language);
         }
     }
 

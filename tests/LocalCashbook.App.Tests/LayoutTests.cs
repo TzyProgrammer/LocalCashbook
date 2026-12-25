@@ -3,93 +3,97 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.VisualTree;
+using LocalCashbook.App.Controls;
 using LocalCashbook.App.ViewModels;
 using LocalCashbook.App.Views;
 using LocalCashbook.Core.Contracts;
+using LocalCashbook.Core.Reporting;
+using LocalCashbook.Core.Rules;
 using LocalCashbook.Core.Storage;
 using static LocalCashbook.App.Tests.LedgerSteps;
 
 namespace LocalCashbook.App.Tests;
 
-/// <summary>What has to be true for every screen, whatever is on it.</summary>
+/// <summary>What has to be true for every screen, whatever is on it, and whatever language it is in.</summary>
 public class LayoutTests
 {
-    private static readonly (string Page, string Button)[] Questions =
+    private static (string Page, string Button)[] Questions =>
     [
-        ("Pengaturan", "Ganti kata sandi"),
-        ("Pengaturan", "Buat kunci baru"),
-        ("Pengaturan", "Pulihkan data"),
-        ("Pengaturan", "Lihat isi"),
-        ("Dompet dan kategori", "Samakan saldo"),
+        (ShellStrings.Settings, SettingsStrings.ChangePassword),
+        (ShellStrings.Settings, SettingsStrings.RenewRecoveryKey),
+        (ShellStrings.Settings, SettingsStrings.Restore),
+        (ShellStrings.Settings, SettingsStrings.ShowTrash),
+        (ShellStrings.Catalog, ReconcileStrings.Title),
     ];
 
     /// <summary>The amounts are as large as they get in practice: hundreds of millions of rupiah.</summary>
     [AvaloniaTheory]
-    [InlineData(1280, 860)]
-    [InlineData(1100, 700)]
-    public async Task No_amount_is_ever_cut_off(double width, double height)
+    [InlineData(1280, 860, Language.Indonesian)]
+    [InlineData(1100, 700, Language.Indonesian)]
+    [InlineData(1100, 700, Language.English)]
+    public async Task No_amount_is_ever_cut_off(double width, double height, Language language)
     {
-        using var app = await RunningApp.StartUnlockedAsync(today: new DateOnly(2027, 3, 18));
+        using var app = await RunningApp.StartUnlockedAsync(today: new DateOnly(2027, 3, 18), language: language);
         app.Window.Width = width;
         app.Window.Height = height;
-        await RecordAsync(app, new DateOnly(2027, 2, 5), "Gaji", "Gaji Februari", wallet: 1, 888_888_888, EntryType.Income);
-        await RecordAsync(app, new DateOnly(2027, 2, 6), "Tagihan dan internet", "Listrik", wallet: 1, 222_222_222);
-        await RecordAsync(app, 5, "Gaji", "Gaji Maret", wallet: 1, 999_999_999, EntryType.Income);
-        await RecordAsync(app, 6, "Tagihan dan internet", "Belanja mingguan", wallet: 1, 666_666_666);
-        await RecordAsync(app, 7, "Tempat tinggal", "Sewa kamar", wallet: 1, 199_999_999);
+        await RecordAsync(app, new DateOnly(2027, 2, 5), StartingData.Salary.Current, "Gaji Februari", wallet: 1, 888_888_888, EntryType.Income);
+        await RecordAsync(app, new DateOnly(2027, 2, 6), StartingData.Bills.Current, "Listrik", wallet: 1, 222_222_222);
+        await RecordAsync(app, 5, StartingData.Salary.Current, "Gaji Maret", wallet: 1, 999_999_999, EntryType.Income);
+        await RecordAsync(app, 6, StartingData.Bills.Current, "Belanja mingguan", wallet: 1, 666_666_666);
+        await RecordAsync(app, 7, StartingData.Housing.Current, "Sewa kamar", wallet: 1, 199_999_999);
 
         foreach (var page in app.ViewModel.Shell!.Pages.Where(page => page.Content is not SettingsViewModel))
         {
             app.Open(page.Title);
             await app.WaitForAsync(() => AmountsOf(app).Count >= 9);
-            app.Photograph($"9-{page.Title}-{width}");
+            app.Photograph($"9-{page.Title}-{width}-{language}");
             ExpectWhole(app);
         }
 
-        app.Open("Laporan");
+        app.Open(ShellStrings.Reports);
         app.Click(app.Find<RadioButton>("Excel"));
-        foreach (var sheet in (string[])["Rincian", "Per kategori", "Ringkasan"])
+        foreach (var sheet in (string[])[ReportText.Details, ReportText.PerCategory, ReportText.Overview])
         {
             app.Click(app.Find<ListBoxItem>(sheet));
-            app.Photograph($"9-Laporan-{sheet}-{width}");
+            app.Photograph($"9-Laporan-{sheet}-{width}-{language}");
             ExpectWhole(app);
         }
 
-        app.Open("Dompet dan kategori");
-
-        app.Click(app.Find<Button>("Ubah Bank"));
+        app.Open(ShellStrings.Catalog);
+        app.Click(app.Find<Button>(CatalogStrings.EditLabel("Bank")));
         app.Press(Key.Enter);
         app.Type("999.999.999");
         ExpectWhole(app);
         app.Press(Key.Escape);
 
-        app.Click(app.Find<Button>("Samakan saldo"));
+        app.Click(app.Find<Button>(ReconcileStrings.Title));
         await app.WaitForAsync(() => app.ViewModel.Shell.Dialog is not null);
         app.Type("1");
-        app.Photograph($"9-Samakan-{width}");
+        app.Photograph($"9-Samakan-{width}-{language}");
         ExpectWhole(app);
     }
 
     [AvaloniaTheory]
-    [InlineData(1280, 860)]
-    [InlineData(1100, 700)]
-    public async Task Everything_that_can_be_used_is_within_reach(double width, double height)
+    [InlineData(1280, 860, Language.Indonesian)]
+    [InlineData(1100, 700, Language.Indonesian)]
+    [InlineData(1100, 700, Language.English)]
+    public async Task Everything_that_can_be_used_is_within_reach(double width, double height, Language language)
     {
-        using var app = await RunningApp.StartUnlockedAsync(today: new DateOnly(2027, 3, 18));
+        using var app = await RunningApp.StartUnlockedAsync(today: new DateOnly(2027, 3, 18), language: language);
         app.Window.Width = width;
         app.Window.Height = height;
-        await RecordAsync(app, 5, "Makan", "Bakso", wallet: 3, 20_000);
+        await RecordAsync(app, 5, StartingData.Food.Current, "Bakso", wallet: 3, 20_000);
         app.Page.SelectedRow = app.Page.Rows[0];
 
         // Once with a line above the page, and once without.
-        app.ViewModel.Shell!.Announce("Backup-mu belum pernah disalin ke luar laptop. Kalau laptopnya rusak, catatannya ikut hilang.");
+        app.ViewModel.Shell!.Announce(ShellStrings.NeverCopied);
         for (var round = 0; round < 2; round++)
         {
             foreach (var page in app.ViewModel.Shell.Pages)
             {
                 app.Open(page.Title);
                 await Task.Delay(100, TestContext.Current.CancellationToken);
-                app.Photograph($"9-Pesan-{page.Title}-{width}-{round}");
+                app.Photograph($"9-Pesan-{page.Title}-{width}-{round}-{language}");
                 ExpectWithinReach(app, page.Title);
             }
 
@@ -97,12 +101,42 @@ public class LayoutTests
         }
     }
 
+    [AvaloniaTheory]
+    [InlineData(Language.Indonesian)]
+    [InlineData(Language.English)]
+    public void Every_step_of_the_first_run_fits_in_the_smallest_window(Language language)
+    {
+        using var app = new RunningApp(language: language);
+        app.Window.Width = app.Window.MinWidth;
+        app.Window.Height = app.Window.MinHeight;
+        ExpectWithinReach(app, "1");
+
+        // The explanation of a mistake is there as well.
+        var setup = Assert.IsType<SetupViewModel>(app.ViewModel.Screen);
+        setup.NextCommand.Execute(null);
+        ExpectWithinReach(app, "1");
+        var password = Assert.IsType<PasswordStepViewModel>(setup.Current);
+        password.Password = password.Repeat = RunningApp.Password;
+        setup.NextCommand.Execute(null);
+        setup.NextCommand.Execute(null);
+        ExpectWithinReach(app, "2");
+        var key = Assert.IsType<RecoveryKeyStepViewModel>(setup.Current).Key;
+        key.LastGroup = key.Groups[^1];
+        setup.NextCommand.Execute(null);
+        Assert.IsType<WalletsStepViewModel>(setup.Current).AddWalletCommand.Execute(null);
+        setup.NextCommand.Execute(null);
+        ExpectWithinReach(app, "3");
+        app.Photograph($"9-Pemakaian-pertama-{language}");
+    }
+
     /// <summary>The smallest window, with as many backups to choose from as there can be, and a full trash.</summary>
-    [AvaloniaFact]
-    public async Task Every_question_fits_in_the_smallest_window()
+    [AvaloniaTheory]
+    [InlineData(Language.Indonesian)]
+    [InlineData(Language.English)]
+    public async Task Every_question_fits_in_the_smallest_window(Language language)
     {
         var path = string.Empty;
-        using var app = await RunningApp.StartUnlockedAsync(today: new DateOnly(2027, 3, 18), prepare: folder => path = folder.BackupsPath);
+        using var app = await RunningApp.StartUnlockedAsync(today: new DateOnly(2027, 3, 18), prepare: folder => path = folder.BackupsPath, language: language);
         app.Window.Width = app.Window.MinWidth;
         app.Window.Height = app.Window.MinHeight;
         await app.WaitForAsync(() => Directory.Exists(path) && Directory.GetFiles(path, "*otomatis.lcbackup").Length == 1);
@@ -116,7 +150,7 @@ public class LayoutTests
         foreach (var (page, question) in Questions)
         {
             await AskAsync(app, page, question);
-            app.Photograph($"9-Pertanyaan-{question}");
+            app.Photograph($"9-Pertanyaan-{question}-{language}");
             ExpectWithinReach(app, question);
             ExpectWhole(app);
             app.Press(Key.Escape);
@@ -128,18 +162,18 @@ public class LayoutTests
         ExpectWithinReach(app, "Terkunci");
         locked.SwitchModeCommand.Execute(null);
         ExpectWithinReach(app, "Kunci pemulihan");
-        app.Photograph("9-Kunci-pemulihan");
+        app.Photograph($"9-Kunci-pemulihan-{language}");
         locked.SwitchModeCommand.Execute(null);
 
         await File.WriteAllBytesAsync(Path.Combine(path, "..", "ledger-1.db"), new byte[8192], TestContext.Current.CancellationToken);
         app.Update();
         app.Type(RunningApp.Password);
         app.Press(Key.Enter);
-        await app.WaitForAsync(() => app.FindAll<Button>("Pulihkan dari backup").Count == 1);
+        await app.WaitForAsync(() => app.FindAll<Button>(LockStrings.Restore).Count == 1);
         ExpectWithinReach(app, "Terkunci");
-        app.Click(app.Find<Button>("Pulihkan dari backup"));
-        await app.WaitForAsync(() => app.FocusedName == "Hari ini, pukul 08.00");
-        app.Photograph("9-Pertanyaan-dari-layar-kunci");
+        app.Click(app.Find<Button>(LockStrings.Restore));
+        await app.WaitForAsync(() => app.FocusedName == Languages.Say("Hari ini, pukul 08.00", "Today at 08:00"));
+        app.Photograph($"9-Pertanyaan-dari-layar-kunci-{language}");
         ExpectWithinReach(app, "Pulihkan");
     }
 
@@ -158,7 +192,7 @@ public class LayoutTests
         using var app = await RunningApp.StartUnlockedAsync(today: new DateOnly(2027, 3, 18));
         app.Services.Appearance.Choose(theme);
         await RecordAndDeleteAsync(app, 4);
-        await RecordAsync(app, 5, "Makan", "Bakso", wallet: 3, 20_000);
+        await RecordAsync(app, 5, StartingData.Food.Current, "Bakso", wallet: 3, 20_000);
         foreach (var page in app.ViewModel.Shell!.Pages)
         {
             app.Open(page.Title);
@@ -167,7 +201,24 @@ public class LayoutTests
             ExpectVisibleFocus(app, page.Title);
         }
 
-        app.Open("Laporan");
+        // The calendar closes when it loses the keyboard, so there every step is compared with the one before.
+        app.Open(ShellStrings.Ledger);
+        app.Find<DateBox>(LedgerStrings.Date).Focus();
+        app.Press(Key.Down);
+        app.Photograph($"9-Kalender-{theme}");
+        foreach (var key in (Key[])[Key.Left, Key.Up, Key.Tab, Key.Tab, Key.Tab, Key.Tab])
+        {
+            var before = app.Capture();
+            app.Press(key);
+            Assert.True(CountChanges(before, app.Capture()) > 400, $"{key} does not change anything in the calendar, at {app.FocusedName}.");
+        }
+
+        app.Press(Key.Escape);
+        app.Click(app.Find<TextBox>(LedgerStrings.Category));
+        app.Photograph($"9-Daftar-kategori-{theme}");
+        app.Press(Key.Escape);
+
+        app.Open(ShellStrings.Reports);
         app.Click(app.Find<RadioButton>("Excel"));
         ExpectVisibleFocus(app, "Laporan Excel");
         foreach (var (page, question) in Questions)
@@ -187,7 +238,7 @@ public class LayoutTests
     {
         using var app = await RunningApp.StartUnlockedAsync(today: new DateOnly(2027, 3, 18));
         app.Window.Height = 700;
-        await RecordAsync(app, 5, "Makan", "Bakso", wallet: 3, 20_000);
+        await RecordAsync(app, 5, StartingData.Food.Current, "Bakso", wallet: 3, 20_000);
         foreach (var title in (string[])["Dashboard", "Laporan", "Dompet dan kategori"])
         {
             app.Open(title);
@@ -203,7 +254,7 @@ public class LayoutTests
 
     private static async Task RecordAndDeleteAsync(RunningApp app, int day)
     {
-        await RecordAsync(app, day, "Tagihan dan internet", "Internet rumah", wallet: 1, 888_888_888);
+        await RecordAsync(app, day, StartingData.Bills.Current, "Internet rumah", wallet: 1, 888_888_888);
         app.Page.SelectedRow = app.Page.Rows[0];
         await app.Page.DeleteCommand.ExecuteAsync(null);
         app.Update();
@@ -250,10 +301,13 @@ public class LayoutTests
             Assert.True(control.Bounds.Width >= 34, $"{screen}: {control} {control.Name} is only {control.Bounds.Width} wide.");
         }
 
-        // Only the preview of a spreadsheet has columns that are too narrow, like the real one.
+        // Only the preview of a spreadsheet has columns that are too narrow, like the real one. A hint in a field may be shortened.
         foreach (var text in app.Window.GetVisualDescendants().OfType<TextBlock>().Where(text => text.IsEffectivelyVisible && !text.GetVisualAncestors().OfType<ExcelPreview>().Any()))
         {
-            Assert.False(text.TextLayout.TextLines.Any(line => line.HasCollapsed), $"{screen}: \"{text.Text}\" is cut off.");
+            var isShortened = text.Name != "PART_Placeholder" && text.TextLayout.TextLines.Any(line => line.HasCollapsed);
+            var isClipped = text.GetVisualAncestors().OfType<Control>().Any(around =>
+                (around.ClipToBounds || around == app.Window) && text.TranslatePoint(new Point(text.Bounds.Width, 0), around)!.Value.X > around.Bounds.Width + 0.5);
+            Assert.False(isShortened || isClipped, $"{screen}: \"{text.Text}\" is cut off.");
         }
     }
 

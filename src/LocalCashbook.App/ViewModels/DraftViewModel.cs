@@ -4,11 +4,12 @@ using LocalCashbook.Core.Rules;
 
 namespace LocalCashbook.App.ViewModels;
 
+/// <param name="IsIncome">Whether it is only for income.</param>
+public sealed record CategoryChoice(string Name, bool IsIncome);
+
 /// <summary>The yellow line: the transaction that is being written, or an old one that is being changed.</summary>
 public sealed partial class DraftViewModel(TimeProvider time) : ObservableObject
 {
-    private const int MaximumSuggestions = 6;
-
     private IReadOnlyList<Category> _categories = [];
     private DateOnly _shownMonth = time.Today();
     private (DateOnly Date, Wallet? Wallet) _beforeEditing;
@@ -28,6 +29,7 @@ public sealed partial class DraftViewModel(TimeProvider time) : ObservableObject
     public partial bool IsTransfer { get; private set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Date))]
     public partial string DateInput { get; set; } = string.Empty;
 
     [ObservableProperty]
@@ -54,13 +56,14 @@ public sealed partial class DraftViewModel(TimeProvider time) : ObservableObject
     [ObservableProperty]
     public partial string FeeInput { get; set; } = string.Empty;
 
+    /// <summary>The categories in the list below the yellow line.</summary>
     [ObservableProperty]
-    public partial IReadOnlyList<string> Suggestions { get; private set; } = [];
+    public partial IReadOnlyList<CategoryChoice> Suggestions { get; private set; } = [];
 
     [ObservableProperty]
     public partial int SuggestionIndex { get; private set; } = -1;
 
-    /// <summary>Whether the list with suggested categories is open.</summary>
+    /// <summary>Whether the list with categories is open.</summary>
     [ObservableProperty]
     public partial bool IsChoosing { get; set; }
 
@@ -81,7 +84,10 @@ public sealed partial class DraftViewModel(TimeProvider time) : ObservableObject
             ? LedgerField.Income
             : LedgerField.Expense;
 
-    private DateOnly? Date => DateText.Parse(DateInput, _shownMonth, time.Today());
+    /// <summary>The date as it is read, or <see langword="null"/> when it cannot be.</summary>
+    public DateOnly? Date => DateText.Parse(DateInput, _shownMonth, time.Today());
+
+    public DateOnly Today => time.Today();
 
     public void SetChoices(IReadOnlyList<Wallet> wallets, IReadOnlyList<Category> categories, long? lastWallet)
     {
@@ -107,6 +113,9 @@ public sealed partial class DraftViewModel(TimeProvider time) : ObservableObject
         {
             Write(period.Contains(today) ? today : period.To);
         }
+
+        // The same text can mean another day in another month.
+        OnPropertyChanged(nameof(Date));
     }
 
     /// <summary>Empties the line for the next transaction. The date and the wallet stay, because the next one often shares them.</summary>
@@ -180,13 +189,24 @@ public sealed partial class DraftViewModel(TimeProvider time) : ObservableObject
         return null;
     }
 
-    /// <summary>Moves through the suggestions, and opens the list first when it is closed.</summary>
+    /// <summary>Uses a day that was chosen in the calendar.</summary>
+    public void PickDate(DateOnly date) => Write(date);
+
+    /// <summary>Opens the list. After a complete name, it has all categories again, with this one selected.</summary>
+    public void ShowChoices()
+    {
+        var known = FindCategory(EntryType.Expense) ?? FindCategory(EntryType.Income);
+        var found = known is null ? Suggest(CategoryInput) : [];
+        Offer(found.Count > 0 ? found : Suggest(string.Empty), known?.Name);
+        IsChoosing = Suggestions.Count > 0;
+    }
+
+    /// <summary>Moves through the list, and opens it first when it is closed.</summary>
     public void MoveSuggestion(int step)
     {
         if (!IsChoosing)
         {
-            Offer(Suggest(CategoryInput));
-            IsChoosing = Suggestions.Count > 0;
+            ShowChoices();
         }
         else
         {
@@ -207,7 +227,7 @@ public sealed partial class DraftViewModel(TimeProvider time) : ObservableObject
         var typed = CategoryInput.Trim();
         if (IsChoosing && (known is null || SuggestionIndex > 0))
         {
-            Choose(Suggestions[SuggestionIndex]);
+            Choose(Suggestions[SuggestionIndex].Name);
         }
         else if (known is not null)
         {
@@ -219,7 +239,7 @@ public sealed partial class DraftViewModel(TimeProvider time) : ObservableObject
         }
         else if (Suggest(typed) is [var first, ..])
         {
-            Choose(first);
+            Choose(first.Name);
         }
         else
         {
@@ -291,12 +311,13 @@ public sealed partial class DraftViewModel(TimeProvider time) : ObservableObject
         IsChoosing = value.Length > 0 && Suggestions.Count > 0;
     }
 
-    private void Offer(IReadOnlyList<string> suggestions)
+    /// <param name="selected">The name to start with, or the first one when it is not there.</param>
+    private void Offer(IReadOnlyList<CategoryChoice> suggestions, string? selected = null)
     {
         // The list on the screen forgets its selection with every new set, so this has to be a visible change.
         SuggestionIndex = -1;
         Suggestions = suggestions;
-        SuggestionIndex = suggestions.Count > 0 ? 0 : -1;
+        SuggestionIndex = suggestions.Count == 0 ? -1 : Math.Max(0, suggestions.ToList().FindIndex(choice => choice.Name == selected));
     }
 
     private void Write(DateOnly date) =>
@@ -351,10 +372,10 @@ public sealed partial class DraftViewModel(TimeProvider time) : ObservableObject
         && category.Name.Equals(CategoryInput.Trim(), StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
-    /// Names that start with the text come first, then the ones that are used most. The categories that the
-    /// application fills in by itself only show up when somebody asks for them.
+    /// Names that start with the text come first, then the ones for expenses, and then the ones that are used most. The
+    /// categories that the application fills in by itself only show up when somebody asks for them.
     /// </summary>
-    private IReadOnlyList<string> Suggest(string text)
+    private IReadOnlyList<CategoryChoice> Suggest(string text)
     {
         var typed = text.Trim();
         return
@@ -365,9 +386,9 @@ public sealed partial class DraftViewModel(TimeProvider time) : ObservableObject
                 .Where(sameName => typed.Length > 0 || !sameName.All(category => category.IsSystem))
                 .OrderByDescending(sameName => sameName.Key.StartsWith(typed, StringComparison.OrdinalIgnoreCase))
                 .ThenBy(sameName => sameName.All(category => category.IsSystem))
+                .ThenBy(sameName => sameName.All(category => category.Type == EntryType.Income))
                 .ThenByDescending(sameName => sameName.Sum(category => category.UseCount))
-                .Take(MaximumSuggestions)
-                .Select(sameName => sameName.Key),
+                .Select(sameName => new CategoryChoice(sameName.Key, sameName.All(category => category.Type == EntryType.Income))),
         ];
     }
 }
