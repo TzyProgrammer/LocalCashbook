@@ -14,7 +14,7 @@
     <Product>LocalCashbook</Product>
     <!-- A release gets its own version from the tag. -->
     <Version>1.0.0-dev</Version>
-    <Authors>Tarich Ziad</Authors>
+    <Company>Tzy Programmer</Company>
     <Copyright>Copyright (c) 2026 Tarich Ziad</Copyright>
   </PropertyGroup>
 

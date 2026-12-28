@@ -10,7 +10,7 @@ The interface is in Indonesian and in English. Amounts are in rupiah, because it
 
 ## Status
 
-All planned features are finished, and the first trial has been worked into them. A release candidate comes next, and version 1.0 is planned for 31 December 2026.
+All planned features are finished, and the first trial has been worked into them. The release candidate is being tested now, and version 1.0 is planned for 31 December 2026.
 
 | Stage | Contents | State |
 | --- | --- | --- |
@@ -36,6 +36,7 @@ Download the file for your system from the [releases](https://github.com/TzyProg
 The packages are not signed, because a certificate costs money every year. That is why the system asks for confirmation the first time:
 
 - *Windows* shows "Windows protected your PC". Choose *More info*, then *Run anyway*.
+- *Smart App Control*, which is on in some installations of Windows 11, can block the installer without offering *Run anyway*. It has no exception for a single application. It can only be turned off as a whole, in Windows Security under *App & browser control*, and that lowers the protection against every other program too.
 - *macOS* refuses to open the application. Go to System Settings, Privacy & Security, and choose *Open Anyway*.
 
 To make sure that a download is exactly the file from this page, compare it with `SHA256SUMS.txt`:

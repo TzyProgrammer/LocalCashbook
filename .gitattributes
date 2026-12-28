@@ -2,3 +2,9 @@
 *.ico binary
 *.png binary
 *.ttf binary
+
+# The languages that GitHub counts. By itself, it leaves out the screens (it knows XAML as XML), the database, and
+# everything in .github.
+*.axaml linguist-detectable
+*.sql linguist-detectable linguist-language=SQL
+.github/scripts/* -linguist-vendored

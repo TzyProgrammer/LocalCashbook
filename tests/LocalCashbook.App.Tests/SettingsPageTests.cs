@@ -153,6 +153,7 @@ public class SettingsPageTests
 
         app.Click(app.Find<Button>("Nanti"));
         Assert.Null(app.ViewModel.Shell!.Notice);
+        await app.WaitForAsync(() => !app.ViewModel.Shell!.PostponeReminderCommand.IsRunning);
         await LockAndUnlockAsync(app);
         await Task.Delay(200, TestContext.Current.CancellationToken);
         Assert.Null(app.ViewModel.Shell!.Notice);

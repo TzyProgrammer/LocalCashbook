@@ -37,8 +37,7 @@ public class DemoTests
         await TransferAsync(app, "50rb", "0");
         foreach (var page in app.ViewModel.Shell!.Pages)
         {
-            app.Open(page.Title);
-            await Task.Delay(200, TestContext.Current.CancellationToken);
+            await app.OpenAsync(page.Title);
             app.Photograph($"0-demo-{page.Title}");
             Assert.DoesNotContain("Bakso rahasia", app.VisibleTexts);
         }

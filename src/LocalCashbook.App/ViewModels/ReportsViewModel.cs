@@ -129,7 +129,9 @@ public sealed partial class ReportsViewModel : ObservableObject
         {
             var shown = Sheet?.Name ?? ReportText.Details;
             Preview = preview;
-            Sheet = preview.Sheets.Single(sheet => sheet.Name == shown);
+
+            // The names follow the language, and that can change while the figures are being read.
+            Sheet = preview.Sheets.FirstOrDefault(sheet => sheet.Name == shown) ?? preview.Sheets[^1];
         }
     }
 

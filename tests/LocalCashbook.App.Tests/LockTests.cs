@@ -112,6 +112,15 @@ public class LockTests
     }
 
     [AvaloniaFact]
+    public async Task The_app_looks_at_the_clock_by_itself()
+    {
+        using var app = await RunningApp.StartUnlockedAsync();
+        using var autoLock = new AutoLock(app.Vault, app.Time);
+        app.Time.Advance(TimeSpan.FromMinutes(5));
+        await app.WaitForAsync(() => app.ViewModel.Screen is LockViewModel);
+    }
+
+    [AvaloniaFact]
     public async Task A_clock_that_is_set_back_does_not_keep_the_app_open_for_longer()
     {
         using var app = await RunningApp.StartUnlockedAsync();

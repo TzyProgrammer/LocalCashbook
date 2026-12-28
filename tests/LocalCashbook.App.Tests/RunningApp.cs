@@ -40,6 +40,9 @@ internal sealed class RunningApp : IDisposable
         Time = new ManualTime(today ?? new DateOnly(2027, 1, 1));
         Vault = new Vault(_folder, Time);
         AutoLock = new AutoLock(Vault, Time);
+
+        // Without its timer, which could look at the clock right after a test has moved it by a day.
+        AutoLock.Dispose();
         Services = Services.Create(Vault, _folder, Time, AutoLock, Files);
         Assert.IsType<App>(Application.Current).Follow(Services.Appearance);
         ViewModel = new MainViewModel(Services);
@@ -73,6 +76,14 @@ internal sealed class RunningApp : IDisposable
     public string? FocusedName => Window.FocusManager?.GetFocusedElement() is Control control ? NameOf(control) : null;
 
     public IEnumerable<string> VisibleTexts => TextsIn(Window);
+
+    /// <summary>Whether a question has found everything that can be chosen in it.</summary>
+    public static bool HasRead(DialogViewModel dialog) => dialog switch
+    {
+        TrashViewModel trash => trash.IsEmpty || trash.Rows.Count > 0,
+        RestoreViewModel restore => restore.Selected is not null,
+        _ => true,
+    };
 
     /// <summary>Creates a ledger without going through the screens.</summary>
     /// <param name="today">The date on the clock, or 1 January 2027 when empty.</param>
@@ -138,6 +149,21 @@ internal sealed class RunningApp : IDisposable
         }
 
         Assert.Equal(page, shell.Current.Title);
+    }
+
+    /// <summary>Goes to a page in the menu, and waits until it has read what it shows.</summary>
+    public async Task OpenAsync(string page)
+    {
+        Open(page);
+        await WaitForAsync(() => ViewModel.Shell!.Current.Content switch
+        {
+            LedgerViewModel ledger => ledger.Draft.Wallets.Count > 0,
+            DashboardViewModel dashboard => dashboard.Content is not null,
+            ReportsViewModel reports => reports.Preview is not null,
+            CatalogViewModel catalog => catalog.BalanceTotal.Length > 0,
+            SettingsViewModel settings => settings.IsLoaded,
+            _ => false,
+        });
     }
 
     public T Find<T>(string name)

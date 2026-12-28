@@ -91,8 +91,7 @@ public class LayoutTests
         {
             foreach (var page in app.ViewModel.Shell.Pages)
             {
-                app.Open(page.Title);
-                await Task.Delay(100, TestContext.Current.CancellationToken);
+                await app.OpenAsync(page.Title);
                 app.Photograph($"9-Pesan-{page.Title}-{width}-{round}-{language}");
                 ExpectWithinReach(app, page.Title);
             }
@@ -195,9 +194,7 @@ public class LayoutTests
         await RecordAsync(app, 5, StartingData.Food.Current, "Bakso", wallet: 3, 20_000);
         foreach (var page in app.ViewModel.Shell!.Pages)
         {
-            app.Open(page.Title);
-            await Task.Delay(100, TestContext.Current.CancellationToken);
-            app.Update();
+            await app.OpenAsync(page.Title);
             ExpectVisibleFocus(app, page.Title);
         }
 
@@ -267,9 +264,7 @@ public class LayoutTests
         await app.WaitForAsync(() => app.FindAll<Button>(button).Count == 1);
         app.Find<Button>(button).Focus();
         app.Press(Key.Enter);
-        await app.WaitForAsync(() => app.ViewModel.Shell!.Dialog is not null);
-        await Task.Delay(100, TestContext.Current.CancellationToken);
-        app.Update();
+        await app.WaitForAsync(() => app.ViewModel.Shell!.Dialog is { } dialog && RunningApp.HasRead(dialog));
     }
 
     private static List<TextBlock> AmountsOf(RunningApp app) =>

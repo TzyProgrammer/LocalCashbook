@@ -109,6 +109,20 @@ public partial class LanguageTests
     }
 
     [AvaloniaFact]
+    public async Task The_language_can_change_while_a_report_is_being_read()
+    {
+        using var app = await RunningApp.StartUnlockedAsync();
+        app.Open("Laporan");
+        var page = Assert.IsType<ReportsViewModel>(app.ViewModel.Shell!.Current.Content);
+        await app.WaitForAsync(() => page.Sheet is not null);
+        var before = page.Sheet!.Name;
+
+        app.Services.Appearance.Choose(Language.English);
+        await page.LoadAsync();
+        Assert.Equal(("Rincian", "Details"), (before, page.Sheet!.Name));
+    }
+
+    [AvaloniaFact]
     public async Task The_demo_starts_again_in_the_language_that_was_chosen_last()
     {
         using var app = new RunningApp(today: Thursday);
@@ -207,10 +221,13 @@ public partial class LanguageTests
 
         app.Open(ShellStrings.Dashboard);
         var dashboard = Assert.IsType<DashboardViewModel>(app.ViewModel.Shell!.Current.Content);
+        var content = dashboard.Content;
         foreach (var mode in PeriodMode.Choices)
         {
+            var period = dashboard.Period.Current;
             dashboard.Period.Mode = mode;
-            await Task.Delay(300, TestContext.Current.CancellationToken);
+            await app.WaitForAsync(() => dashboard.Content is not null && (dashboard.Content != content || dashboard.Period.Current == period));
+            content = dashboard.Content;
             Read(app, texts);
         }
 
@@ -269,14 +286,13 @@ public partial class LanguageTests
         {
             app.Find<Button>(question).Focus();
             app.Press(Key.Enter);
-            await app.WaitForAsync(() => app.ViewModel.Shell!.Dialog is not null);
-            await Task.Delay(200, TestContext.Current.CancellationToken);
+            await app.WaitForAsync(() => app.ViewModel.Shell!.Dialog is { } dialog && RunningApp.HasRead(dialog));
             Read(app, texts);
 
             // The first time, every question misses something. In the trash, this restores the only transaction.
             app.Press(Key.Enter);
             app.Press(Key.Enter);
-            await Task.Delay(200, TestContext.Current.CancellationToken);
+            await app.WaitForAsync(() => app.ViewModel.Shell!.Dialog is not TrashViewModel { IsEmpty: false });
             Read(app, texts);
 
             // Escape does nothing for as long as something is being saved.

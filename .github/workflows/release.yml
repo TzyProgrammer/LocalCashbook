@@ -118,7 +118,16 @@ jobs:
           options=(--verify-tag --generate-notes --title "LocalCashbook ${GITHUB_REF_NAME#v}")
           if [[ $GITHUB_REF_NAME == *-* ]]; then
             options+=(--prerelease)
+            NOTES="This version is only for testing. Wait for ${GITHUB_REF_NAME%%-*} before you keep your own figures in it."$'\n\n'"$NOTES"
           fi
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" "${options[@]}" ./*
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --notes "$NOTES" "${options[@]}" ./*
         env:
           GH_TOKEN: ${{ github.token }}
+          NOTES: |
+            | System | File |
+            | --- | --- |
+            | Windows 10 and 11 | `…-win-x64-setup.exe` |
+            | Linux, experimental | `…-linux-x64.tar.gz` |
+            | macOS 14 and newer, experimental | `…-osx-arm64.zip` for Apple silicon, `…-osx-x64.zip` for Intel |
+
+            Experimental means that automatic tests have used it, but no person has yet. The packages are not signed, so your system asks for confirmation the first time. [What to do then](https://github.com/TzyProgrammer/LocalCashbook#installing) is in the README.
