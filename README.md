@@ -10,7 +10,7 @@ The interface is in Indonesian and in English. Amounts are in rupiah, because it
 
 ## Status
 
-All planned features are finished, and the first trial has been worked into them. The release candidate is being tested now, and version 1.0 is planned for 31 December 2026.
+Version 1.0 is out, with every planned feature in it.
 
 | Stage | Contents | State |
 | --- | --- | --- |
@@ -20,12 +20,13 @@ All planned features are finished, and the first trial has been worked into them
 | 4. Reports and backup | Reports, encrypted backup and restore, settings | Done |
 | 5. Finishing | Trash, dark theme, demo, installer | Done |
 | 6. After the first trial | English, calendar and category list, PDF instead of Word, reports with a password | Done |
+| 7. Release candidate | 66 steps by hand on a Windows laptop, from installing to removing | Done |
 
 What it has to do, and how that is checked, is in [docs/requirements.md](docs/requirements.md). How it is built, and why, is in [docs/design.md](docs/design.md).
 
 ## Installing
 
-Download the file for your system from the [releases](https://github.com/TzyProgrammer/LocalCashbook/releases). Nothing else has to be installed.
+Download the file for your system from the [latest release](https://github.com/TzyProgrammer/LocalCashbook/releases/latest). Nothing else has to be installed.
 
 | System | File | What to do |
 | --- | --- | --- |

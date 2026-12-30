@@ -100,7 +100,7 @@ The speed is measured with 20,000 transactions, which is ten a day for more than
 
 | ID | Subject | Target | How it is checked |
 | --- | --- | --- | --- |
-| NF-01 | Start | The lock screen appears within 3 seconds | Measured: 0.5 to 0.7 seconds on the development machine |
+| NF-01 | Start | The lock screen appears within 3 seconds | Measured: 0.5 to 0.7 seconds on the development machine, and within 3 seconds on a Windows laptop that had just been restarted |
 | NF-02 | Speed | Dashboard, search, and charts within 1 second | `SpeedTests` |
 | NF-03 | Export | A report of a year within 5 seconds | `SpeedTests` |
 | NF-04 | Offline | No outgoing connection at all, no telemetry, no update check | `ArchitectureTests`, and a check on GitHub that watches the running application |
@@ -111,4 +111,4 @@ The speed is measured with 20,000 transactions, which is ten a day for more than
 | NF-09 | Repository | No real data on GitHub. Ledgers are kept outside the project folder | `check-data-files.sh` |
 | NF-10 | Cost | Nothing. The installers are made by GitHub Actions | |
 
-What only the owner can check by hand is part of the release candidate: F-02 and F-03 with a clock, the reports in Excel and in a PDF reader, and the installer on a Windows laptop.
+What only a person can check was checked by hand on the release candidate, on a Windows laptop: F-03 with a clock, the reports in Excel and in a PDF reader, the lock after a sleep, and installing, updating, and removing. All 66 steps passed on 29 December 2026.
